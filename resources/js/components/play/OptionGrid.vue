@@ -73,7 +73,7 @@ const optionClass = (index: number): string =>
                 @click="choose(0)"
             >
                 <kbd
-                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-faint"
+                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-muted"
                 >
                     W
                 </kbd>
@@ -93,7 +93,7 @@ const optionClass = (index: number): string =>
                 @click="choose(index)"
             >
                 <kbd
-                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-faint"
+                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-muted"
                 >
                     {{ KEYS[index].toUpperCase() }}
                 </kbd>

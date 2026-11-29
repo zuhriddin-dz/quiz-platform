@@ -97,7 +97,7 @@ const flash = computed(
 
 <style scoped>
 .loading-bar {
-    animation: slide 1s var(--ease-out-quick) infinite;
+    animation: slide 1s var(--ease-quick) infinite;
 }
 
 @keyframes slide {

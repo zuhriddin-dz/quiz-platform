@@ -28,7 +28,7 @@ const recent = () => (page.props.recent_plays ?? []) as RecentPlay[];
         <template v-if="user()">
             <h2 class="label-eyebrow mb-3">Recent plays</h2>
 
-            <p v-if="recent().length === 0" class="text-text-faint">
+            <p v-if="recent().length === 0" class="text-text-muted">
                 Nothing yet. Pick a quiz and see how far you get.
             </p>
 
@@ -42,14 +42,14 @@ const recent = () => (page.props.recent_plays ?? []) as RecentPlay[];
                         <span class="min-w-0 flex-1 truncate">{{ play.title }}</span>
                         <span
                             class="shrink-0 text-xs tabular-nums"
-                            :class="play.passed ? 'text-success-text' : 'text-text-faint'"
+                            :class="play.passed ? 'text-success-text' : 'text-text-muted'"
                         >
                             {{ play.passed ? 'passed' : play.best_reached }}
                         </span>
                     </Link>
 
                     <!-- Unpublished: still in history, no longer openable. -->
-                    <span v-else class="flex items-baseline gap-2 px-2 py-1.5 -mx-2 text-text-faint">
+                    <span v-else class="flex items-baseline gap-2 px-2 py-1.5 -mx-2 text-text-muted">
                         <span class="min-w-0 flex-1 truncate">{{ play.title }}</span>
                         <span class="shrink-0 text-xs">unavailable</span>
                     </span>
@@ -67,7 +67,9 @@ const recent = () => (page.props.recent_plays ?? []) as RecentPlay[];
 
         <!-- Guests (§3) -->
         <div v-else class="rounded-xl border border-border-subtle bg-surface p-5 shadow-[var(--shadow-card)]">
-            <p class="font-display text-lg leading-snug">Sign in to track your progress</p>
+            <!-- Weighted sans, NOT `.font-display`: this is a 208px-wide card
+                 heading, and the display face is only safe at 22px and up. -->
+            <p class="text-base font-semibold leading-snug">Sign in to track your progress</p>
             <p class="mt-2 text-xs leading-relaxed text-text-muted">
                 Playing never needs an account. Signing in keeps your attempts and best results, and
                 lets you upvote and create quizzes.

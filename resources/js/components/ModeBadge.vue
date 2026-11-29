@@ -40,6 +40,6 @@ const hint =
             {{ text }}
         </span>
 
-        <span v-if="withHint" class="text-xs text-text-faint">{{ hint }}</span>
+        <span v-if="withHint" class="text-xs text-text-muted">{{ hint }}</span>
     </span>
 </template>

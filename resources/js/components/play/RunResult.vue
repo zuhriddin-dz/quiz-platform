@@ -142,7 +142,7 @@ onMounted(() => {
                 </button>
             </div>
 
-            <p class="pt-1 text-xs text-text-faint">
+            <p class="pt-1 text-xs text-text-muted">
                 Every retry reshuffles the questions and options.
             </p>
         </div>

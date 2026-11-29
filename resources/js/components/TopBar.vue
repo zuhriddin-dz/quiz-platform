@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
                     type="search"
                     placeholder="Search quizzes"
                     maxlength="80"
-                    class="w-full max-w-sm rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-sm placeholder:text-text-faint focus:border-border-strong"
+                    class="w-full max-w-sm rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-sm placeholder:text-text-muted focus:border-border-strong"
                 />
             </form>
 
@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
                             role="menu"
                             class="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-border-subtle bg-surface py-1 shadow-[var(--shadow-card)]"
                         >
-                            <p class="truncate px-3.5 py-2 text-xs text-text-faint">
+                            <p class="truncate px-3.5 py-2 text-xs text-text-muted">
                                 {{ user()!.name }}
                             </p>
 

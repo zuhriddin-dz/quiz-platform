@@ -26,7 +26,7 @@ defineProps<{
         :class="{
             'text-success-text': tone === 'success',
             'text-text-muted': tone === 'neutral' || tone === undefined,
-            'text-text-faint': tone === 'quiet',
+            'text-text-muted': tone === 'quiet',
         }"
     >
         <span

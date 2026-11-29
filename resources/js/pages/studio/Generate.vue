@@ -107,7 +107,7 @@ const submit = (): void => {
             <!-- What it is about -->
             <div>
                 <label for="brief" class="block text-sm font-medium">What should it cover?</label>
-                <p class="text-text-faint mt-1 text-xs">A topic, a syllabus, a word list — as much or as little as you like.</p>
+                <p class="text-text-muted mt-1 text-xs">A topic, a syllabus, a word list — as much or as little as you like.</p>
 
                 <textarea
                     id="brief"
@@ -126,9 +126,9 @@ const submit = (): void => {
             <!-- What to build it from -->
             <div>
                 <label for="source" class="block text-sm font-medium">
-                    Source file <span class="text-text-faint font-normal">(optional)</span>
+                    Source file <span class="text-text-muted font-normal">(optional)</span>
                 </label>
-                <p class="text-text-faint mt-1 text-xs">
+                <p class="text-text-muted mt-1 text-xs">
                     {{ accepts.join(', ') }} — up to {{ limits.max_upload_megabytes }} MB. It is read once to write the questions and never stored.
                 </p>
 
@@ -145,11 +145,11 @@ const submit = (): void => {
 
                 <p v-if="form.source" class="text-text-muted mt-2 flex items-center gap-2 text-xs">
                     <span class="truncate font-medium">{{ form.source.name }}</span>
-                    <span class="text-text-faint tabular-nums">{{ fileSize }}</span>
+                    <span class="text-text-muted tabular-nums">{{ fileSize }}</span>
                     <button type="button" class="underline" @click="clearFile">Remove</button>
                 </p>
 
-                <p v-if="!supports_pdf" class="text-text-faint mt-2 text-xs">
+                <p v-if="!supports_pdf" class="text-text-muted mt-2 text-xs">
                     PDF reading is not installed on this server. Paste the text above instead.
                 </p>
 
@@ -173,7 +173,7 @@ const submit = (): void => {
                             :max="limits.max_questions"
                             class="border-border-subtle bg-surface mt-1 w-24 rounded-lg border px-3 py-2 tabular-nums"
                         />
-                        <p class="text-text-faint mt-1 text-xs">
+                        <p class="text-text-muted mt-1 text-xs">
                             Between {{ limits.min_questions }} and {{ limits.max_questions }}. You may get fewer if the source does not support that
                             many.
                         </p>
@@ -184,7 +184,7 @@ const submit = (): void => {
 
                     <fieldset>
                         <legend class="text-sm font-medium">Mode</legend>
-                        <p class="text-text-faint mt-1 text-xs">
+                        <p class="text-text-muted mt-1 text-xs">
                             Strict is refereed by the server, one question at a time. Casual is checked in the browser and its results are labelled
                             self-reported.
                         </p>
@@ -211,7 +211,7 @@ const submit = (): void => {
                             max="10"
                             class="border-border-subtle bg-surface mt-1 w-24 rounded-lg border px-3 py-2 tabular-nums"
                         />
-                        <p class="text-text-faint mt-1 text-xs">Between 2 and 10.</p>
+                        <p class="text-text-muted mt-1 text-xs">Between 2 and 10.</p>
                         <p v-if="form.errors.seconds_per_question" class="text-danger-text mt-1 text-sm">
                             {{ form.errors.seconds_per_question }}
                         </p>

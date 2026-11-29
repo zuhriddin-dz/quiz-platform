@@ -163,7 +163,7 @@ const destroy = (quiz: StudioQuiz): void => {
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">{{ quiz.title }}</p>
 
-                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-faint">
+                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                             <StatusPill :tone="statusTone(quiz.status)">{{ quiz.status_label }}</StatusPill>
 
                             <!-- Visibility only means something once published. -->
@@ -192,7 +192,7 @@ const destroy = (quiz: StudioQuiz): void => {
                             v-if="quiz.can.publish"
                             type="button"
                             :disabled="quiz.publish_blockers.length > 0"
-                            class="font-medium underline disabled:cursor-not-allowed disabled:text-text-faint disabled:no-underline"
+                            class="font-medium underline disabled:cursor-not-allowed disabled:text-text-muted disabled:no-underline"
                             @click="openPublishDialog(quiz)"
                         >
                             {{ quiz.status === 'unpublished' ? 'Publish again' : 'Publish' }}
@@ -270,7 +270,7 @@ const destroy = (quiz: StudioQuiz): void => {
                         <input v-model="publishForm.is_listed" type="radio" :value="true" class="mt-1" />
                         <span>
                             <span class="font-medium">Listed</span>
-                            <span class="block text-text-faint">Shown on Explore to everyone.</span>
+                            <span class="block text-text-muted">Shown on Explore to everyone.</span>
                         </span>
                     </label>
 
@@ -278,7 +278,7 @@ const destroy = (quiz: StudioQuiz): void => {
                         <input v-model="publishForm.is_listed" type="radio" :value="false" class="mt-1" />
                         <span>
                             <span class="font-medium">Unlisted</span>
-                            <span class="block text-text-faint">
+                            <span class="block text-text-muted">
                                 Only reachable by its link. Anyone with the link can play it.
                             </span>
                         </span>

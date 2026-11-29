@@ -37,7 +37,7 @@ defineProps<{
             {{ quiz.title }}
         </h3>
 
-        <div class="flex items-center gap-2 text-xs text-text-faint">
+        <div class="flex items-center gap-2 text-xs text-text-muted">
             <img
                 v-if="quiz.creator.avatar_url"
                 :src="quiz.creator.avatar_url"
@@ -48,7 +48,7 @@ defineProps<{
             <span class="truncate">{{ quiz.creator.name }}</span>
         </div>
 
-        <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-text-faint">
+        <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-text-muted">
             <!-- R6.6 — the badge belongs on cards as well as the play screen. -->
             <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
 

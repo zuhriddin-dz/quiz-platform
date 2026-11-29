@@ -70,7 +70,7 @@ defineProps<{ plays: Play[] }>();
                         <StatusPill v-if="!play.is_playable" tone="quiet">Unavailable</StatusPill>
                     </p>
 
-                    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-faint">
+                    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                         <ModeBadge :mode="play.mode" :label="play.mode_label" />
                         <span>{{ play.creator.name }}</span>
                         <span>{{ play.attempts }} attempt{{ play.attempts === 1 ? '' : 's' }}</span>

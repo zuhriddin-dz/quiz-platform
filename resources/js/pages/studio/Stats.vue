@@ -86,7 +86,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
             <div>
                 <h1 class="font-display text-3xl leading-tight">{{ quiz.title }}</h1>
 
-                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-faint">
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
                     <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
                     <span>{{ quiz.status_label }}</span>
                     <span>{{ questionCount }} questions</span>
@@ -108,7 +108,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
         </p>
 
         <!-- The population, stated plainly. -->
-        <p class="mb-8 text-xs text-text-faint">
+        <p class="mb-8 text-xs text-text-muted">
             Counts finished runs only — abandoned runs are excluded, and so are your own test plays.
         </p>
 
@@ -120,18 +120,18 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
 
             <dl class="grid gap-4 sm:grid-cols-3">
                 <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-faint">Runs</dt>
+                    <dt class="text-xs text-text-muted">Runs</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ analytics.totals.runs }}
                     </dd>
                 </div>
 
                 <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-faint">Unique players</dt>
+                    <dt class="text-xs text-text-muted">Unique players</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ analytics.totals.unique_players }}
                     </dd>
-                    <dd class="mt-1 text-xs text-text-faint">
+                    <dd class="mt-1 text-xs text-text-muted">
                         {{ analytics.totals.unique_users }} signed in,
                         {{ analytics.totals.unique_guests }} guest{{
                             analytics.totals.unique_guests === 1 ? '' : 's'
@@ -140,11 +140,11 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 </div>
 
                 <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-faint">Pass rate</dt>
+                    <dt class="text-xs text-text-muted">Pass rate</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ percent(analytics.totals.pass_rate) }}
                     </dd>
-                    <dd class="mt-1 text-xs text-text-faint">
+                    <dd class="mt-1 text-xs text-text-muted">
                         {{ analytics.totals.passes }} of {{ analytics.totals.runs }}
                     </dd>
                 </div>
@@ -157,7 +157,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 Per question
             </h2>
 
-            <p v-if="analytics.totals.runs === 0" class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-faint">
+            <p v-if="analytics.totals.runs === 0" class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-muted">
                 No finished runs yet.
             </p>
 
@@ -169,13 +169,13 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 >
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
                         <p class="font-medium">
-                            <span class="text-text-faint">{{ question.number }}.</span>
+                            <span class="text-text-muted">{{ question.number }}.</span>
                             {{ question.prompt }}
                         </p>
 
                         <p class="text-sm tabular-nums">
                             <span class="font-semibold">{{ percent(question.correct_rate) }}</span>
-                            <span class="text-text-faint"> correct</span>
+                            <span class="text-text-muted"> correct</span>
                         </p>
                     </div>
 
@@ -183,7 +183,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         <div class="h-full bg-accent" :style="{ width: barWidth(question.correct_rate) }" />
                     </div>
 
-                    <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-text-faint">
+                    <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-text-muted">
                         <div class="flex gap-1">
                             <dt>Reached by</dt>
                             <dd class="font-medium text-text-muted tabular-nums">
@@ -220,7 +220,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         </div>
                     </dl>
 
-                    <p v-if="question.most_picked_wrong_option" class="mt-2 text-xs text-text-faint">
+                    <p v-if="question.most_picked_wrong_option" class="mt-2 text-xs text-text-muted">
                         Most-picked wrong answer:
                         <span class="font-medium text-text-muted">
                             “{{ question.most_picked_wrong_option.text }}”
@@ -240,14 +240,14 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
 
             <p
                 v-if="analytics.players.length === 0 && !analytics.guests"
-                class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-faint"
+                class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-muted"
             >
                 Nobody has finished a run yet.
             </p>
 
             <div v-else class="overflow-x-auto rounded-lg border border-border-subtle">
                 <table class="w-full text-sm">
-                    <thead class="bg-surface-soft text-xs uppercase tracking-wide text-text-faint">
+                    <thead class="bg-surface-soft text-xs uppercase tracking-wide text-text-muted">
                         <tr>
                             <th scope="col" class="px-4 py-2 text-left font-medium">Player</th>
                             <th scope="col" class="px-4 py-2 text-right font-medium">Attempts</th>
@@ -287,7 +287,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         <tr v-if="analytics.guests" class="bg-surface-soft">
                             <td class="px-4 py-2">
                                 <span class="font-medium">Guests</span>
-                                <span class="ml-2 text-xs text-text-faint">
+                                <span class="ml-2 text-xs text-text-muted">
                                     {{ analytics.guests.players }} player{{
                                         analytics.guests.players === 1 ? '' : 's'
                                     }}<span v-if="analytics.guests.passes > 0">
@@ -307,7 +307,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 </table>
             </div>
 
-            <p class="mt-2 text-xs text-text-faint">
+            <p class="mt-2 text-xs text-text-muted">
                 Guests are grouped together — they have no account to attribute a run to.
             </p>
         </section>

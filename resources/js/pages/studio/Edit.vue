@@ -135,7 +135,7 @@ const submit = (): void => {
 
                 <div>
                     <label for="description" class="block text-sm font-medium">
-                        Description <span class="font-normal text-text-faint">(optional)</span>
+                        Description <span class="font-normal text-text-muted">(optional)</span>
                     </label>
                     <textarea
                         id="description"
@@ -176,7 +176,7 @@ const submit = (): void => {
                     <h2 class="label-eyebrow">
                         Questions
                     </h2>
-                    <p class="text-xs text-text-faint">
+                    <p class="text-xs text-text-muted">
                         {{ completeCount }} of {{ form.questions.length }} complete
                     </p>
                 </div>
@@ -188,9 +188,9 @@ const submit = (): void => {
                         class="rounded-lg border border-border-subtle p-4"
                     >
                         <div class="mb-3 flex items-center justify-between gap-4">
-                            <span class="text-xs font-medium text-text-faint">
+                            <span class="text-xs font-medium text-text-muted">
                                 Question {{ index + 1 }}
-                                <span v-if="!isComplete(question)" class="text-text-faint">— incomplete</span>
+                                <span v-if="!isComplete(question)" class="text-text-muted">— incomplete</span>
                             </span>
 
                             <button

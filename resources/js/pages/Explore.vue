@@ -198,7 +198,7 @@ const segment = (active: boolean): string =>
                 />
                 <span
                     v-else
-                    class="px-3 py-1.5 text-sm text-text-faint"
+                    class="px-3 py-1.5 text-sm text-text-muted"
                     aria-hidden="true"
                     v-html="link.label"
                 />

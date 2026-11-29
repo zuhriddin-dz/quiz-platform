@@ -56,7 +56,7 @@ const submit = (): void => {
 
             <div>
                 <label for="description" class="block text-sm font-medium">
-                    Description <span class="text-text-faint font-normal">(optional)</span>
+                    Description <span class="text-text-muted font-normal">(optional)</span>
                 </label>
                 <textarea
                     id="description"
@@ -73,7 +73,7 @@ const submit = (): void => {
             <fieldset>
                 <legend class="text-sm font-medium">Mode</legend>
 
-                <p class="text-text-faint mt-1 text-xs">
+                <p class="text-text-muted mt-1 text-xs">
                     Strict is refereed by the server, one question at a time. Casual is checked in the browser and its results are labelled
                     self-reported. This cannot be changed once the quiz is published.
                 </p>
@@ -98,7 +98,7 @@ const submit = (): void => {
                     max="10"
                     class="border-border-subtle mt-1 w-24 rounded-lg border px-3 py-2"
                 />
-                <p class="text-text-faint mt-1 text-xs">Between 2 and 10.</p>
+                <p class="text-text-muted mt-1 text-xs">Between 2 and 10.</p>
                 <p v-if="form.errors.seconds_per_question" class="text-danger-text mt-1 text-sm">
                     {{ form.errors.seconds_per_question }}
                 </p>

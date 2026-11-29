@@ -254,7 +254,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 {{ quiz.description }}
             </p>
 
-            <div class="mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm text-text-faint">
+            <div class="mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm text-text-muted">
                 <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" with-hint />
                 <span>{{ quiz.question_count }} questions</span>
                 <span aria-hidden="true">·</span>
@@ -282,7 +282,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             <p v-if="!quiz.is_playable" class="mt-3 text-sm text-text-muted">
                 This quiz has no questions yet.
             </p>
-            <p v-else class="mt-3 text-xs text-text-faint">
+            <p v-else class="mt-3 text-xs text-text-muted">
                 One wrong answer, one timeout or leaving the tab ends the run.
                 <span v-if="hasKeyboardLayout">Press Enter to start.</span>
             </p>
@@ -319,7 +319,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }}
             </a>
 
-            <span v-else class="text-sm text-text-faint tabular-nums">
+            <span v-else class="text-sm text-text-muted tabular-nums">
                 <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }} — you cannot upvote your
                 own quiz
             </span>
@@ -396,7 +396,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             </div>
 
             <div class="mx-auto flex min-h-full max-w-3xl flex-col px-6 py-10">
-                <div class="mb-10 flex items-baseline justify-between text-xs text-text-faint">
+                <div class="mb-10 flex items-baseline justify-between text-xs text-text-muted">
                     <span class="truncate">{{ quiz.title }}</span>
 
                     <span v-if="phase === 'question' || phase === 'checking'" class="tabular-nums">

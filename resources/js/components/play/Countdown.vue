@@ -20,7 +20,7 @@ defineProps<{ value: number }>();
 
 <style scoped>
 .countdown {
-    animation: pop 900ms var(--ease-out-quick);
+    animation: pop 900ms var(--ease-quick);
 }
 
 @keyframes pop {
