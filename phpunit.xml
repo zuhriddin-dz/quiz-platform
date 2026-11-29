@@ -4,12 +4,22 @@
          bootstrap="vendor/autoload.php"
          colors="true">
     <testsuites>
-        <!-- Pest feature tests only; no browser tests (spec §12). -->
+        <!--
+            Pest feature tests only; no browser tests (spec §12).
+
+            There is deliberately no `Unit` suite. The starter kit declared one
+            pointing at `tests/Unit`, which stayed EMPTY because this project
+            tests through HTTP — and git does not track empty directories, so
+            the folder existed on every developer machine and on no CI
+            checkout. `php artisan test` then failed in CI with
+            'Test directory "…/tests/Unit" not found' while passing locally,
+            which is the worst shape a config error can take.
+
+            If unit tests are ever added, add the directory AND a file in it in
+            the same commit.
+        -->
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
-        </testsuite>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
         </testsuite>
     </testsuites>
     <source>

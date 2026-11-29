@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\QuizMode;
+use App\Enums\QuizStatus;
 use App\Exceptions\ImmutableQuizException;
 use App\Models\Question;
 use App\Models\Quiz;
@@ -15,7 +16,6 @@ use App\Models\User;
  * QuizPolicy). These go around HTTP entirely and write to the model, which is
  * what a future bug, a tinker session or a seeder would do.
  */
-
 it('refuses to change the title of a published quiz', function () {
     $quiz = Quiz::factory()->published()->create();
 
@@ -56,9 +56,9 @@ it('refuses content changes on an unpublished quiz too', function () {
 it('still allows the publish transition itself', function () {
     $quiz = Quiz::factory()->unpublished()->create();
 
-    $quiz->update(['status' => App\Enums\QuizStatus::Published, 'is_listed' => false]);
+    $quiz->update(['status' => QuizStatus::Published, 'is_listed' => false]);
 
-    expect($quiz->fresh()->status)->toBe(App\Enums\QuizStatus::Published)
+    expect($quiz->fresh()->status)->toBe(QuizStatus::Published)
         ->and($quiz->fresh()->is_listed)->toBeFalse();
 });
 
@@ -103,7 +103,7 @@ it('refuses to change a question on a published quiz', function () {
     $quiz = Quiz::factory()->withQuestions(5)->create();
     $question = $quiz->questions->first();
 
-    $quiz->update(['status' => App\Enums\QuizStatus::Published, 'published_at' => now()]);
+    $quiz->update(['status' => QuizStatus::Published, 'published_at' => now()]);
 
     $question->update(['prompt' => 'Rewritten']);
 })->throws(ImmutableQuizException::class);
@@ -112,7 +112,7 @@ it('refuses to delete a question from a published quiz', function () {
     $quiz = Quiz::factory()->withQuestions(5)->create();
     $question = $quiz->questions->first();
 
-    $quiz->update(['status' => App\Enums\QuizStatus::Published, 'published_at' => now()]);
+    $quiz->update(['status' => QuizStatus::Published, 'published_at' => now()]);
 
     $question->delete();
 })->throws(ImmutableQuizException::class);

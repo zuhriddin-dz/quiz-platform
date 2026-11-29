@@ -6,7 +6,6 @@ namespace App\Queries;
 
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
-use App\Models\QuizUserStat;
 use App\Models\User;
 use App\Support\QuizCardPayload;
 use Illuminate\Support\Collection;

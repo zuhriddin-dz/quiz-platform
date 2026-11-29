@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Quiz\CheckPublishable;
 use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
@@ -239,7 +240,7 @@ it('produces questions that pass the publish check', function () {
 
     // The point of normalising: a generated draft is publishable without the
     // creator having to repair anything first.
-    expect(app(App\Actions\Quiz\CheckPublishable::class)->blockers(Quiz::sole()))->toBe([]);
+    expect(app(CheckPublishable::class)->blockers(Quiz::sole()))->toBe([]);
 });
 
 it('sends a strict json_schema request to the responses endpoint', function () {
@@ -259,8 +260,7 @@ it('sends a strict json_schema request to the responses endpoint', function () {
             ->and($body['text']['format']['schema']['additionalProperties'])->toBeFalse()
             ->and($body['reasoning']['effort'])->toBe('low')
             // The one rule strict mode can actually enforce.
-            ->and($body['text']['format']['schema']['properties']['questions']['items']
-                ['properties']['correct_option_index']['enum'])->toBe([0, 1, 2, 3]);
+            ->and($body['text']['format']['schema']['properties']['questions']['items']['properties']['correct_option_index']['enum'])->toBe([0, 1, 2, 3]);
 
         return true;
     });

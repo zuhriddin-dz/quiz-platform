@@ -13,7 +13,6 @@ use App\Models\User;
  *   - the creator, but not a draft -> 403, because published quizzes are
  *     immutable permanently (§5), not merely locked
  */
-
 it('refuses the editor to a different user', function () {
     $quiz = Quiz::factory()->for(User::factory())->create();
 

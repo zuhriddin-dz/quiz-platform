@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Run\FinishRun;
 use App\Enums\FailureReason;
 use App\Models\Question;
 use App\Models\Quiz;
@@ -59,8 +60,8 @@ function analyticsRun(
     }
 
     $passed
-        ? app(App\Actions\Run\FinishRun::class)->pass($run)
-        : app(App\Actions\Run\FinishRun::class)->fail($run, FailureReason::WrongAnswer);
+        ? app(FinishRun::class)->pass($run)
+        : app(FinishRun::class)->fail($run, FailureReason::WrongAnswer);
 
     return $run->fresh();
 }

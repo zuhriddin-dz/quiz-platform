@@ -7,11 +7,13 @@ namespace App\Models;
 use App\Enums\FailureReason;
 use App\Enums\QuizMode;
 use App\Enums\RunStatus;
+use Database\Factories\QuizRunFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -26,16 +28,16 @@ use LogicException;
  * @property array<int, array<int, int>>|null $option_orders
  * @property string|null $salt
  * @property int $current_index
- * @property \Illuminate\Support\Carbon|null $current_issued_at
+ * @property Carbon|null $current_issued_at
  * @property RunStatus $status
  * @property FailureReason|null $failure_reason
  * @property int $reached
- * @property \Illuminate\Support\Carbon $started_at
- * @property \Illuminate\Support\Carbon|null $finished_at
+ * @property Carbon $started_at
+ * @property Carbon|null $finished_at
  */
 class QuizRun extends Model
 {
-    /** @use HasFactory<\Database\Factories\QuizRunFactory> */
+    /** @use HasFactory<QuizRunFactory> */
     use HasFactory;
 
     // R2.2 — the primary key is a ULID because it appears in run URLs.

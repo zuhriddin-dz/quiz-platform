@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\FailureReason;
+use Database\Factories\RunAnswerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RunAnswer extends Model
 {
-    /** @use HasFactory<\Database\Factories\RunAnswerFactory> */
+    /** @use HasFactory<RunAnswerFactory> */
     use HasFactory;
 
     /** Events are never updated, so there is nothing for updated_at to say. */

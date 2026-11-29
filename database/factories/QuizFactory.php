@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Quiz>
+ * @extends Factory<Quiz>
  */
 class QuizFactory extends Factory
 {
@@ -140,8 +140,6 @@ class QuizFactory extends Factory
      * `published()`. Creating a question on an already-published quiz is
      * refused by design (R4.2), so tests that need known options on a
      * published quiz must come through here.
-     *
-     * @param  QuestionFactory  ...$questions
      */
     public function withSpecificQuestions(QuestionFactory ...$questions): static
     {

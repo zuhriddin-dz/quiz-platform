@@ -8,7 +8,6 @@ use App\Support\GuestToken;
 /**
  * Phase 1 gate — R1.5.
  */
-
 it('issues a guest token cookie on the first request', function () {
     $response = $this->get(route('home'));
 

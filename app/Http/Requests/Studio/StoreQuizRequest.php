@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Studio;
 
 use App\Enums\QuizMode;
+use App\Models\Quiz;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ final class StoreQuizRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('create', \App\Models\Quiz::class);
+        return $this->user()->can('create', Quiz::class);
     }
 
     /**

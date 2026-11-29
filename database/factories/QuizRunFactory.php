@@ -8,12 +8,13 @@ use App\Enums\FailureReason;
 use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use App\Models\Quiz;
+use App\Models\QuizRun;
 use App\Models\User;
 use App\Support\GuestToken;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\QuizRun>
+ * @extends Factory<QuizRun>
  */
 class QuizRunFactory extends Factory
 {

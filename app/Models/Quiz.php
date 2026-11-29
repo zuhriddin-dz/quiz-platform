@@ -7,10 +7,12 @@ namespace App\Models;
 use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Exceptions\ImmutableQuizException;
+use Database\Factories\QuizFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -23,7 +25,7 @@ use Illuminate\Support\Str;
  * @property int $seconds_per_question
  * @property QuizStatus $status
  * @property bool $is_listed
- * @property \Illuminate\Support\Carbon|null $published_at
+ * @property Carbon|null $published_at
  * @property int $upvotes_count
  * @property int $runs_count
  * @property int $passes_count
@@ -31,7 +33,7 @@ use Illuminate\Support\Str;
  */
 class Quiz extends Model
 {
-    /** @use HasFactory<\Database\Factories\QuizFactory> */
+    /** @use HasFactory<QuizFactory> */
     use HasFactory;
 
     protected $fillable = [

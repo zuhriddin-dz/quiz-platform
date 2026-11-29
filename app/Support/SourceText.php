@@ -119,7 +119,7 @@ final class SourceText
         }
 
         try {
-            $text = (new PdfParser())->parseFile($file->getRealPath())->getText();
+            $text = (new PdfParser)->parseFile($file->getRealPath())->getText();
         } catch (Throwable) {
             /*
              * Encrypted, malformed, or a scan with no text layer. All three
@@ -173,7 +173,7 @@ final class SourceText
 
         $cut = mb_substr($text, 0, $limit);
 
-        foreach (["\n\n", ". ", ".\n", "\n"] as $boundary) {
+        foreach (["\n\n", '. ', ".\n", "\n"] as $boundary) {
             $at = mb_strrpos($cut, $boundary);
 
             // Only honour a boundary in the last fifth, so a source with no

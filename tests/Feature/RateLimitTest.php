@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Quiz;
+use App\Models\QuizRun;
 use App\Models\User;
 use App\Support\GuestToken;
 use Illuminate\Support\Facades\RateLimiter;
@@ -154,7 +155,7 @@ it('does not throttle answering', function () {
     $player = User::factory()->create();
 
     $this->actingAs($player)->postJson(route('runs.store', $quiz))->assertCreated();
-    $run = App\Models\QuizRun::sole();
+    $run = QuizRun::sole();
 
     // Walk the whole quiz: 15 answers, well past the 3/min start limit.
     foreach (range(1, 15) as $step) {

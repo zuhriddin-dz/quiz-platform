@@ -18,7 +18,11 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
 
-uses(TestCase::class)->in('Unit');
+/*
+ * No `->in('Unit')` binding: there is no Unit suite. See phpunit.xml for why
+ * the starter kit's empty one had to go — it passed locally and failed in CI,
+ * because git does not track empty directories.
+ */
 
 /*
  * Every feature test that renders a page goes through app.blade.php, which

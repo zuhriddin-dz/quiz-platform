@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Providers\AppServiceProvider;
+use App\Providers\RateLimitServiceProvider;
 
 /*
  * NOTE: if the starter kit's own `bootstrap/providers.php` listed providers
@@ -9,6 +11,6 @@ declare(strict_types=1);
  */
 
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\RateLimitServiceProvider::class,
+    AppServiceProvider::class,
+    RateLimitServiceProvider::class,
 ];

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\Run\FinishRun;
+use App\Enums\FailureReason;
 use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\QuizUserStat;
@@ -95,13 +97,13 @@ it('excludes the creator’s own runs from public stats', function () {
     foreach (range(1, 10) as $ignored) {
         $run = QuizRun::factory()->for($quiz)->forUser(User::factory()->create())->create();
         $run->reached = 2;
-        app(App\Actions\Run\FinishRun::class)->fail($run, App\Enums\FailureReason::WrongAnswer);
+        app(FinishRun::class)->fail($run, FailureReason::WrongAnswer);
     }
 
     foreach (range(1, 10) as $ignored) {
         $run = QuizRun::factory()->for($quiz)->forUser($creator)->create();
         $run->reached = 5;
-        app(App\Actions\Run\FinishRun::class)->pass($run);
+        app(FinishRun::class)->pass($run);
     }
 
     $stats = quizPageProps($quiz->fresh())['stats'];

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Run\FinishRun;
+use App\Enums\FailureReason;
 use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\QuizUserStat;
@@ -24,7 +25,7 @@ function finishedRun(Quiz $quiz, ?User $player, int $reached, bool $passed): Qui
 
     $passed
         ? app(FinishRun::class)->pass($run)
-        : app(FinishRun::class)->fail($run, App\Enums\FailureReason::WrongAnswer);
+        : app(FinishRun::class)->fail($run, FailureReason::WrongAnswer);
 
     return $run->fresh();
 }
@@ -147,7 +148,7 @@ it('closes the run and clears the live cursor', function () {
     expect($run->status->isFinished())->toBeTrue()
         ->and($run->finished_at)->not->toBeNull()
         ->and($run->current_issued_at)->toBeNull()
-        ->and($run->failure_reason)->toBe(App\Enums\FailureReason::WrongAnswer);
+        ->and($run->failure_reason)->toBe(FailureReason::WrongAnswer);
 });
 
 it('returns the stats the result screen needs', function () {
@@ -157,7 +158,7 @@ it('returns the stats the result screen needs', function () {
     $run = QuizRun::factory()->for($quiz)->forUser($player)->create();
     $run->reached = 4;
 
-    $stats = app(FinishRun::class)->fail($run, App\Enums\FailureReason::Timeout);
+    $stats = app(FinishRun::class)->fail($run, FailureReason::Timeout);
 
     expect($stats['attempt'])->toBe(1)
         ->and($stats['best_reached'])->toBe(4)
@@ -168,7 +169,7 @@ it('returns nulls for a guest, so the result screen hides the stats line', funct
     $run = QuizRun::factory()->for(Quiz::factory()->published()->create())->forGuest()->create();
     $run->reached = 1;
 
-    $stats = app(FinishRun::class)->fail($run, App\Enums\FailureReason::Timeout);
+    $stats = app(FinishRun::class)->fail($run, FailureReason::Timeout);
 
     expect($stats['attempt'])->toBeNull()
         ->and($stats['best_reached'])->toBeNull()

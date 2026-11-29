@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Database\Factories\QuizUserStatFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One signed-in player's standing on one quiz. Upserted inside the end-of-run
@@ -18,12 +20,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $attempts
  * @property int $best_reached
  * @property bool $passed
- * @property \Illuminate\Support\Carbon|null $first_passed_at
- * @property \Illuminate\Support\Carbon $last_played_at
+ * @property Carbon|null $first_passed_at
+ * @property Carbon $last_played_at
  */
 class QuizUserStat extends Model
 {
-    /** @use HasFactory<\Database\Factories\QuizUserStatFactory> */
+    /** @use HasFactory<QuizUserStatFactory> */
     use HasFactory;
 
     /** `last_played_at` is this row's updated_at (see the migration). */

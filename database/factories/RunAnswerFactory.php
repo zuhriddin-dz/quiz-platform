@@ -7,10 +7,11 @@ namespace Database\Factories;
 use App\Enums\FailureReason;
 use App\Models\Question;
 use App\Models\QuizRun;
+use App\Models\RunAnswer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\RunAnswer>
+ * @extends Factory<RunAnswer>
  */
 class RunAnswerFactory extends Factory
 {

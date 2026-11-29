@@ -91,7 +91,7 @@ final class NormaliseQuestions
 
     /**
      * @param  array<mixed>  $row
-     * @return array{0: string, 1: string}|null  [reason key, creator-facing reason]
+     * @return array{0: string, 1: string}|null [reason key, creator-facing reason]
      */
     private function validate(array $row): ?array
     {

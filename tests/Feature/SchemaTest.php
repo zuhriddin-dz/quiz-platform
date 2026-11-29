@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\QuizMode;
+use App\Enums\QuizStatus;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\QuizRun;
@@ -9,6 +11,8 @@ use App\Models\QuizUserStat;
 use App\Models\QuizVote;
 use App\Models\RunAnswer;
 use App\Models\User;
+use App\Support\GuestToken;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
@@ -74,8 +78,8 @@ it('casts enums and json columns on the way back out', function () {
     $quiz->refresh();
     $question = $quiz->questions()->first();
 
-    expect($quiz->mode)->toBe(App\Enums\QuizMode::Casual)
-        ->and($quiz->status)->toBe(App\Enums\QuizStatus::Published)
+    expect($quiz->mode)->toBe(QuizMode::Casual)
+        ->and($quiz->status)->toBe(QuizStatus::Published)
         ->and($quiz->is_listed)->toBeBool()
         ->and($question->options)->toBe(['a', 'b', 'c', 'd'])
         ->and($question->correctOptionText())->toBe('c');
@@ -86,7 +90,7 @@ it('casts enums and json columns on the way back out', function () {
 it('rejects a run with both a user and a guest token', function () {
     QuizRun::factory()->create([
         'user_id' => User::factory()->create()->id,
-        'guest_token' => App\Support\GuestToken::generate(),
+        'guest_token' => GuestToken::generate(),
     ]);
 })->throws(LogicException::class);
 
@@ -160,7 +164,7 @@ it('hides public stats until there are ten counted runs', function () {
 // -------------------------------------------------------------------- R2.6
 
 it('skips the dev seeder in tests', function () {
-    $this->seed(Database\Seeders\DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
 
     expect(User::count())->toBe(0);
 });
