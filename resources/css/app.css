@@ -26,13 +26,13 @@
 
 @theme {
     /* ---- Type -------------------------------------------------------------
-       Sans for the interface, serif for the things people read as language:
-       quiz titles and question prompts. That split is most of the identity,
-       and it costs one extra font request on a family already loaded.         */
+       One family throughout. A serif display face was tried for quiz titles
+       and prompts and removed: at interface sizes it read as odd rather than
+       distinctive. Hierarchy comes from the scale below plus weight and
+       tracking, which is cheaper and holds up better at small sizes.          */
 
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 
     /* A real scale, so sizes stop being chosen per component. */
     --text-2xs: 0.6875rem;
@@ -231,11 +231,20 @@
 }
 
 @layer components {
-    /* Quiz titles and question prompts: the words are the product. */
+    /*
+     * Headings: quiz titles, page titles, question prompts.
+     *
+     * This was Instrument Serif, which read as odd at interface sizes rather
+     * than characterful — so headings are the same sans as everything else,
+     * and earn their emphasis from weight, size and tighter tracking instead.
+     *
+     * Every heading in the app goes through this one class, so the whole
+     * system changes here rather than in fourteen components.
+     */
     .font-display {
-        font-family: var(--font-serif);
-        font-weight: 400;
-        letter-spacing: -0.01em;
+        font-family: var(--font-sans);
+        font-weight: 600;
+        letter-spacing: -0.02em;
     }
 
     /* Small uppercase section labels. */
