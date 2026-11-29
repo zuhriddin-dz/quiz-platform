@@ -9,10 +9,10 @@
  * Colours come from semantic tokens only (see resources/css/app.css), so this
  * file names roles — surface, border-subtle, text-muted — and never a hue.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
 import Sidebar from '@/components/Sidebar.vue';
 import TopBar from '@/components/TopBar.vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const page = usePage();
 
@@ -42,43 +42,26 @@ onBeforeUnmount(() => {
     stopFinish?.();
 });
 
-const search = computed<string | null>(
-    () => (page.props.filters as { q?: string | null } | undefined)?.q ?? null,
-);
+const search = computed<string | null>(() => (page.props.filters as { q?: string | null } | undefined)?.q ?? null);
 
-const flash = computed(
-    () => (page.props.flash ?? {}) as { status?: string | null; error?: string | null },
-);
+const flash = computed(() => (page.props.flash ?? {}) as { status?: string | null; error?: string | null });
 </script>
 
 <template>
-    <div class="min-h-screen bg-bg text-text">
+    <div class="bg-bg text-text min-h-screen">
         <!-- R10.4 — a thin indeterminate bar while a visit is in flight. -->
-        <div
-            v-if="loading"
-            class="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-surface-sunken"
-            role="status"
-            aria-label="Loading"
-        >
-            <div class="loading-bar h-full w-1/3 bg-accent" />
+        <div v-if="loading" class="bg-surface-sunken fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden" role="status" aria-label="Loading">
+            <div class="loading-bar bg-accent h-full w-1/3" />
         </div>
 
         <TopBar :search="search" />
 
         <!-- Flash messages from the lifecycle redirects (Phase 4). -->
         <div v-if="flash.status || flash.error" class="mx-auto max-w-6xl px-6 pt-5">
-            <p
-                v-if="flash.status"
-                class="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm"
-                role="status"
-            >
+            <p v-if="flash.status" class="border-border-subtle bg-surface rounded-lg border px-4 py-3 text-sm" role="status">
                 {{ flash.status }}
             </p>
-            <p
-                v-if="flash.error"
-                class="rounded-lg border border-danger-border bg-surface px-4 py-3 text-sm text-danger-text"
-                role="alert"
-            >
+            <p v-if="flash.error" class="border-danger-border bg-surface text-danger-text rounded-lg border px-4 py-3 text-sm" role="alert">
                 {{ flash.error }}
             </p>
         </div>

@@ -56,9 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
  * the state is never carried by colour alone.
  */
 const optionClass = (index: number): string =>
-    props.wrongIndex === index
-        ? 'border-danger-border text-danger-text'
-        : 'border-border-subtle hover:border-border-strong';
+    props.wrongIndex === index ? 'border-danger-border text-danger-text' : 'border-border-subtle hover:border-border-strong';
 </script>
 
 <template>
@@ -69,14 +67,10 @@ const optionClass = (index: number): string =>
                 type="button"
                 :disabled="disabled"
                 :class="optionClass(0)"
-                class="relative w-full max-w-md rounded-xl border border-border-subtle bg-surface px-5 py-5 text-start text-lg transition-colors disabled:opacity-70"
+                class="border-border-subtle bg-surface relative w-full max-w-md rounded-xl border px-5 py-5 text-start text-lg transition-colors disabled:opacity-70"
                 @click="choose(0)"
             >
-                <kbd
-                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-muted"
-                >
-                    W
-                </kbd>
+                <kbd class="border-border-subtle text-2xs text-text-muted absolute start-3 top-3 rounded border px-1.5 font-semibold"> W </kbd>
                 <span class="block ps-9">{{ options[0] }}</span>
                 <span v-if="wrongIndex === 0" class="sr-only">— your answer, incorrect</span>
             </button>
@@ -89,12 +83,10 @@ const optionClass = (index: number): string =>
                 type="button"
                 :disabled="disabled"
                 :class="optionClass(index)"
-                class="relative rounded-xl border border-border-subtle bg-surface px-5 py-5 text-start text-lg transition-colors disabled:opacity-70"
+                class="border-border-subtle bg-surface relative rounded-xl border px-5 py-5 text-start text-lg transition-colors disabled:opacity-70"
                 @click="choose(index)"
             >
-                <kbd
-                    class="absolute start-3 top-3 rounded border border-border-subtle px-1.5 text-2xs font-semibold text-text-muted"
-                >
+                <kbd class="border-border-subtle text-2xs text-text-muted absolute start-3 top-3 rounded border px-1.5 font-semibold">
                     {{ KEYS[index].toUpperCase() }}
                 </kbd>
                 <span class="block ps-9">{{ options[index] }}</span>
@@ -111,7 +103,7 @@ const optionClass = (index: number): string =>
             type="button"
             :disabled="disabled"
             :class="optionClass(index)"
-            class="min-h-24 rounded-xl border border-border-subtle bg-surface px-4 py-5 text-start text-lg transition-colors disabled:opacity-70"
+            class="border-border-subtle bg-surface min-h-24 rounded-xl border px-4 py-5 text-start text-lg transition-colors disabled:opacity-70"
             @click="choose(index)"
         >
             {{ option }}

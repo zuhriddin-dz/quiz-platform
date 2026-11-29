@@ -6,11 +6,11 @@
  * keeps its attempts and best result but shows as "Unavailable" with no
  * "Play again" (R4.4) — nothing is lost, it just cannot be replayed.
  */
-import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ModeBadge from '@/components/ModeBadge.vue';
 import StatusPill from '@/components/StatusPill.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
 
 defineOptions({ layout: AppLayout });
 
@@ -38,7 +38,7 @@ defineProps<{ plays: Play[] }>();
     <div>
         <header class="mb-8">
             <h1 class="font-display text-3xl leading-tight">My plays</h1>
-            <p class="mt-2 text-text-muted">Everything you have attempted, most recent first.</p>
+            <p class="text-text-muted mt-2">Everything you have attempted, most recent first.</p>
         </header>
 
         <EmptyState
@@ -47,16 +47,11 @@ defineProps<{ plays: Play[] }>();
             body="Your attempts and best results will collect here once you have played something."
         >
             <template #action>
-                <Link
-                    href="/"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-                >
-                    Find a quiz
-                </Link>
+                <Link href="/" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium"> Find a quiz </Link>
             </template>
         </EmptyState>
 
-        <ul v-else class="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-surface">
+        <ul v-else class="divide-border-subtle border-border-subtle bg-surface divide-y overflow-hidden rounded-xl border">
             <li v-for="play in plays" :key="play.ulid" class="flex items-start gap-4 p-4">
                 <div class="min-w-0 flex-1">
                     <p class="flex items-center gap-2 font-medium">
@@ -70,7 +65,7 @@ defineProps<{ plays: Play[] }>();
                         <StatusPill v-if="!play.is_playable" tone="quiet">Unavailable</StatusPill>
                     </p>
 
-                    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                    <p class="text-text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         <ModeBadge :mode="play.mode" :label="play.mode_label" />
                         <span>{{ play.creator.name }}</span>
                         <span>{{ play.attempts }} attempt{{ play.attempts === 1 ? '' : 's' }}</span>
@@ -83,7 +78,7 @@ defineProps<{ plays: Play[] }>();
                 <Link
                     v-if="play.is_playable"
                     :href="`/q/${play.ulid}`"
-                    class="shrink-0 text-sm font-medium text-accent-text underline underline-offset-4"
+                    class="text-accent-text shrink-0 text-sm font-medium underline underline-offset-4"
                 >
                     Play again
                 </Link>

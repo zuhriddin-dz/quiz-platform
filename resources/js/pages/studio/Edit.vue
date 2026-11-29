@@ -9,9 +9,9 @@
  * Nothing here blocks an incomplete question (R3.4). The counters below tell
  * the creator what publishing will still require, but Save always works.
  */
-import { computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -96,9 +96,7 @@ const publishBlockers = computed<string[]>(() => {
     const incomplete = form.questions.length - completeCount.value;
 
     if (incomplete > 0) {
-        blockers.push(
-            `${incomplete} question${incomplete === 1 ? '' : 's'} still need a prompt, four distinct options and a correct answer.`,
-        );
+        blockers.push(`${incomplete} question${incomplete === 1 ? '' : 's'} still need a prompt, four distinct options and a correct answer.`);
     }
 
     return blockers;
@@ -128,28 +126,28 @@ const submit = (): void => {
                         v-model="form.title"
                         type="text"
                         maxlength="80"
-                        class="mt-1 w-full rounded-lg border border-border-subtle px-3 py-2"
+                        class="border-border-subtle mt-1 w-full rounded-lg border px-3 py-2"
                     />
-                    <p v-if="form.errors.title" class="mt-1 text-sm text-danger-text">{{ form.errors.title }}</p>
+                    <p v-if="form.errors.title" class="text-danger-text mt-1 text-sm">{{ form.errors.title }}</p>
                 </div>
 
                 <div>
                     <label for="description" class="block text-sm font-medium">
-                        Description <span class="font-normal text-text-muted">(optional)</span>
+                        Description <span class="text-text-muted font-normal">(optional)</span>
                     </label>
                     <textarea
                         id="description"
                         v-model="form.description"
                         rows="2"
                         maxlength="500"
-                        class="mt-1 w-full rounded-lg border border-border-subtle px-3 py-2"
+                        class="border-border-subtle mt-1 w-full rounded-lg border px-3 py-2"
                     />
                 </div>
 
                 <div class="flex flex-wrap items-end gap-6">
                     <div>
                         <label for="mode" class="block text-sm font-medium">Mode</label>
-                        <select id="mode" v-model="form.mode" class="mt-1 rounded-lg border border-border-subtle px-3 py-2">
+                        <select id="mode" v-model="form.mode" class="border-border-subtle mt-1 rounded-lg border px-3 py-2">
                             <option v-for="mode in modes" :key="mode.value" :value="mode.value">
                                 {{ mode.label }}
                             </option>
@@ -164,7 +162,7 @@ const submit = (): void => {
                             type="number"
                             min="2"
                             max="10"
-                            class="mt-1 w-24 rounded-lg border border-border-subtle px-3 py-2"
+                            class="border-border-subtle mt-1 w-24 rounded-lg border px-3 py-2"
                         />
                     </div>
                 </div>
@@ -173,33 +171,23 @@ const submit = (): void => {
             <!-- Questions (R3.3) -->
             <section>
                 <div class="mb-4 flex items-baseline justify-between gap-4">
-                    <h2 class="label-eyebrow">
-                        Questions
-                    </h2>
-                    <p class="text-xs text-text-muted">
-                        {{ completeCount }} of {{ form.questions.length }} complete
-                    </p>
+                    <h2 class="label-eyebrow">Questions</h2>
+                    <p class="text-text-muted text-xs">{{ completeCount }} of {{ form.questions.length }} complete</p>
                 </div>
 
                 <ol class="space-y-6">
                     <li
                         v-for="(question, index) in form.questions"
                         :key="question.id ?? `new-${index}`"
-                        class="rounded-lg border border-border-subtle p-4"
+                        class="border-border-subtle rounded-lg border p-4"
                     >
                         <div class="mb-3 flex items-center justify-between gap-4">
-                            <span class="text-xs font-medium text-text-muted">
+                            <span class="text-text-muted text-xs font-medium">
                                 Question {{ index + 1 }}
                                 <span v-if="!isComplete(question)" class="text-text-muted">— incomplete</span>
                             </span>
 
-                            <button
-                                type="button"
-                                class="text-xs text-danger-text underline"
-                                @click="removeQuestion(index)"
-                            >
-                                Remove
-                            </button>
+                            <button type="button" class="text-danger-text text-xs underline" @click="removeQuestion(index)">Remove</button>
                         </div>
 
                         <input
@@ -207,21 +195,14 @@ const submit = (): void => {
                             type="text"
                             maxlength="200"
                             placeholder="Prompt"
-                            class="w-full rounded-lg border border-border-subtle px-3 py-2"
+                            class="border-border-subtle w-full rounded-lg border px-3 py-2"
                         />
-                        <p
-                            v-if="form.errors[`questions.${index}.prompt` as keyof typeof form.errors]"
-                            class="mt-1 text-sm text-danger-text"
-                        >
+                        <p v-if="form.errors[`questions.${index}.prompt` as keyof typeof form.errors]" class="text-danger-text mt-1 text-sm">
                             {{ form.errors[`questions.${index}.prompt` as keyof typeof form.errors] }}
                         </p>
 
                         <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                            <label
-                                v-for="optionIndex in [0, 1, 2, 3]"
-                                :key="optionIndex"
-                                class="flex items-center gap-2"
-                            >
+                            <label v-for="optionIndex in [0, 1, 2, 3]" :key="optionIndex" class="flex items-center gap-2">
                                 <!-- Picking the correct answer is a radio, so
                                      exactly one can be chosen. -->
                                 <input
@@ -236,7 +217,7 @@ const submit = (): void => {
                                     type="text"
                                     maxlength="80"
                                     :placeholder="`Option ${optionIndex + 1}`"
-                                    class="w-full rounded-lg border border-border-subtle px-3 py-1.5"
+                                    class="border-border-subtle w-full rounded-lg border px-3 py-1.5"
                                 />
                             </label>
                         </div>
@@ -246,7 +227,7 @@ const submit = (): void => {
                 <button
                     type="button"
                     :disabled="form.questions.length >= maxQuestions"
-                    class="mt-4 rounded-lg border border-border-subtle px-3 py-1.5 text-sm disabled:opacity-50"
+                    class="border-border-subtle mt-4 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50"
                     @click="addQuestion"
                 >
                     Add question
@@ -254,7 +235,7 @@ const submit = (): void => {
             </section>
 
             <!-- Advisory only: saving an incomplete draft is allowed (R3.4). -->
-            <aside v-if="publishBlockers.length > 0" class="rounded-lg border border-border-subtle bg-surface-soft p-4 text-sm text-text-muted">
+            <aside v-if="publishBlockers.length > 0" class="border-border-subtle bg-surface-soft text-text-muted rounded-lg border p-4 text-sm">
                 <p class="font-medium">Not ready to publish yet</p>
                 <ul class="mt-1 list-inside list-disc">
                     <li v-for="blocker in publishBlockers" :key="blocker">{{ blocker }}</li>
@@ -265,12 +246,12 @@ const submit = (): void => {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+                    class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
                 >
                     Save draft
                 </button>
 
-                <span v-if="form.recentlySuccessful" class="text-sm text-success-text">Saved.</span>
+                <span v-if="form.recentlySuccessful" class="text-success-text text-sm">Saved.</span>
             </div>
         </form>
     </main>

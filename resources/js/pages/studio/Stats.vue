@@ -6,10 +6,10 @@
  * counted, because a creator who has test-played their own quiz will
  * otherwise wonder where those runs went.
  */
-import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
 import ModeBadge from '@/components/ModeBadge.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -69,8 +69,7 @@ const props = defineProps<{
 
 const questionCount = computed(() => props.analytics.questions.length);
 
-const percent = (value: number | null): string =>
-    value === null ? '—' : `${Math.round(value * 100)}%`;
+const percent = (value: number | null): string => (value === null ? '—' : `${Math.round(value * 100)}%`);
 
 const seconds = (ms: number | null): string => (ms === null ? '—' : `${(ms / 1000).toFixed(1)}s`);
 
@@ -86,7 +85,7 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
             <div>
                 <h1 class="font-display text-3xl leading-tight">{{ quiz.title }}</h1>
 
-                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+                <div class="text-text-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
                     <span>{{ quiz.status_label }}</span>
                     <span>{{ questionCount }} questions</span>
@@ -98,75 +97,58 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
         </header>
 
         <!-- R9.4 — casual results are self-reported -->
-        <p
-            v-if="quiz.is_self_reported"
-            class="mb-4 rounded-lg border border-border-subtle bg-surface-soft p-4 text-sm text-text-muted"
-        >
-            <strong>Self-reported.</strong> This is a casual quiz, so the browser ran the timer and
-            reported the results. Correctness was re-checked on the server, but the times below are
-            whatever each player's browser said they were.
+        <p v-if="quiz.is_self_reported" class="border-border-subtle bg-surface-soft text-text-muted mb-4 rounded-lg border p-4 text-sm">
+            <strong>Self-reported.</strong> This is a casual quiz, so the browser ran the timer and reported the results. Correctness was re-checked
+            on the server, but the times below are whatever each player's browser said they were.
         </p>
 
         <!-- The population, stated plainly. -->
-        <p class="mb-8 text-xs text-text-muted">
-            Counts finished runs only — abandoned runs are excluded, and so are your own test plays.
-        </p>
+        <p class="text-text-muted mb-8 text-xs">Counts finished runs only — abandoned runs are excluded, and so are your own test plays.</p>
 
         <!-- R9.1 -->
         <section class="mb-10">
-            <h2 class="mb-3 label-eyebrow">
-                Totals
-            </h2>
+            <h2 class="label-eyebrow mb-3">Totals</h2>
 
             <dl class="grid gap-4 sm:grid-cols-3">
-                <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-muted">Runs</dt>
+                <div class="border-border-subtle rounded-lg border p-4">
+                    <dt class="text-text-muted text-xs">Runs</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ analytics.totals.runs }}
                     </dd>
                 </div>
 
-                <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-muted">Unique players</dt>
+                <div class="border-border-subtle rounded-lg border p-4">
+                    <dt class="text-text-muted text-xs">Unique players</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ analytics.totals.unique_players }}
                     </dd>
-                    <dd class="mt-1 text-xs text-text-muted">
-                        {{ analytics.totals.unique_users }} signed in,
-                        {{ analytics.totals.unique_guests }} guest{{
+                    <dd class="text-text-muted mt-1 text-xs">
+                        {{ analytics.totals.unique_users }} signed in, {{ analytics.totals.unique_guests }} guest{{
                             analytics.totals.unique_guests === 1 ? '' : 's'
                         }}
                     </dd>
                 </div>
 
-                <div class="rounded-lg border border-border-subtle p-4">
-                    <dt class="text-xs text-text-muted">Pass rate</dt>
+                <div class="border-border-subtle rounded-lg border p-4">
+                    <dt class="text-text-muted text-xs">Pass rate</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ percent(analytics.totals.pass_rate) }}
                     </dd>
-                    <dd class="mt-1 text-xs text-text-muted">
-                        {{ analytics.totals.passes }} of {{ analytics.totals.runs }}
-                    </dd>
+                    <dd class="text-text-muted mt-1 text-xs">{{ analytics.totals.passes }} of {{ analytics.totals.runs }}</dd>
                 </div>
             </dl>
         </section>
 
         <!-- R9.2 -->
         <section class="mb-10">
-            <h2 class="mb-3 label-eyebrow">
-                Per question
-            </h2>
+            <h2 class="label-eyebrow mb-3">Per question</h2>
 
-            <p v-if="analytics.totals.runs === 0" class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-muted">
+            <p v-if="analytics.totals.runs === 0" class="border-border-subtle text-text-muted rounded-lg border border-dashed p-6 text-sm">
                 No finished runs yet.
             </p>
 
             <ol v-else class="space-y-3">
-                <li
-                    v-for="question in analytics.questions"
-                    :key="question.number"
-                    class="rounded-lg border border-border-subtle p-4"
-                >
+                <li v-for="question in analytics.questions" :key="question.number" class="border-border-subtle rounded-lg border p-4">
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
                         <p class="font-medium">
                             <span class="text-text-muted">{{ question.number }}.</span>
@@ -179,54 +161,51 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         </p>
                     </div>
 
-                    <div class="mt-2 h-1 overflow-hidden rounded bg-surface-sunken">
-                        <div class="h-full bg-accent" :style="{ width: barWidth(question.correct_rate) }" />
+                    <div class="bg-surface-sunken mt-2 h-1 overflow-hidden rounded">
+                        <div class="bg-accent h-full" :style="{ width: barWidth(question.correct_rate) }" />
                     </div>
 
-                    <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-text-muted">
+                    <dl class="text-text-muted mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                         <div class="flex gap-1">
                             <dt>Reached by</dt>
-                            <dd class="font-medium text-text-muted tabular-nums">
+                            <dd class="text-text-muted font-medium tabular-nums">
                                 {{ question.answers }}
                             </dd>
                         </div>
 
                         <div class="flex gap-1">
                             <dt>Average time</dt>
-                            <dd class="font-medium text-text-muted tabular-nums">
+                            <dd class="text-text-muted font-medium tabular-nums">
                                 {{ seconds(question.average_time_ms) }}
                             </dd>
                         </div>
 
                         <div class="flex gap-1">
                             <dt>Wrong</dt>
-                            <dd class="font-medium text-text-muted tabular-nums">
+                            <dd class="text-text-muted font-medium tabular-nums">
                                 {{ question.failures.wrong_answer }}
                             </dd>
                         </div>
 
                         <div class="flex gap-1">
                             <dt>Timed out</dt>
-                            <dd class="font-medium text-text-muted tabular-nums">
+                            <dd class="text-text-muted font-medium tabular-nums">
                                 {{ question.failures.timeout }}
                             </dd>
                         </div>
 
                         <div class="flex gap-1">
                             <dt>Left the tab</dt>
-                            <dd class="font-medium text-text-muted tabular-nums">
+                            <dd class="text-text-muted font-medium tabular-nums">
                                 {{ question.failures.focus_lost }}
                             </dd>
                         </div>
                     </dl>
 
-                    <p v-if="question.most_picked_wrong_option" class="mt-2 text-xs text-text-muted">
+                    <p v-if="question.most_picked_wrong_option" class="text-text-muted mt-2 text-xs">
                         Most-picked wrong answer:
-                        <span class="font-medium text-text-muted">
-                            “{{ question.most_picked_wrong_option.text }}”
-                        </span>
-                        ({{ question.most_picked_wrong_option.picks }}
-                        pick{{ question.most_picked_wrong_option.picks === 1 ? '' : 's' }})
+                        <span class="text-text-muted font-medium"> “{{ question.most_picked_wrong_option.text }}” </span>
+                        ({{ question.most_picked_wrong_option.picks }} pick{{ question.most_picked_wrong_option.picks === 1 ? '' : 's' }})
                     </p>
                 </li>
             </ol>
@@ -234,20 +213,18 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
 
         <!-- R9.3 -->
         <section>
-            <h2 class="mb-3 label-eyebrow">
-                Per player
-            </h2>
+            <h2 class="label-eyebrow mb-3">Per player</h2>
 
             <p
                 v-if="analytics.players.length === 0 && !analytics.guests"
-                class="rounded-lg border border-border-subtle border-dashed p-6 text-sm text-text-muted"
+                class="border-border-subtle text-text-muted rounded-lg border border-dashed p-6 text-sm"
             >
                 Nobody has finished a run yet.
             </p>
 
-            <div v-else class="overflow-x-auto rounded-lg border border-border-subtle">
+            <div v-else class="border-border-subtle overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
-                    <thead class="bg-surface-soft text-xs uppercase tracking-wide text-text-muted">
+                    <thead class="bg-surface-soft text-text-muted text-xs tracking-wide uppercase">
                         <tr>
                             <th scope="col" class="px-4 py-2 text-left font-medium">Player</th>
                             <th scope="col" class="px-4 py-2 text-right font-medium">Attempts</th>
@@ -260,26 +237,19 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         <tr v-for="player in analytics.players" :key="player.name + player.last_played_at">
                             <td class="px-4 py-2">
                                 <span class="flex items-center gap-2">
-                                    <img
-                                        v-if="player.avatar_url"
-                                        :src="player.avatar_url"
-                                        :alt="player.name"
-                                        class="size-6 rounded-full"
-                                    />
-                                    <span v-else class="size-6 rounded-full bg-surface-sunken" />
+                                    <img v-if="player.avatar_url" :src="player.avatar_url" :alt="player.name" class="size-6 rounded-full" />
+                                    <span v-else class="bg-surface-sunken size-6 rounded-full" />
                                     <span>{{ player.name }}</span>
                                     <span
                                         v-if="player.passed"
-                                        class="inline-flex items-center rounded-md border border-border-subtle px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-success-text"
+                                        class="border-border-subtle text-2xs text-success-text inline-flex items-center rounded-md border px-2 py-0.5 font-semibold tracking-wide uppercase"
                                     >
                                         Passed
                                     </span>
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">{{ player.attempts }}</td>
-                            <td class="px-4 py-2 text-right tabular-nums">
-                                {{ player.best_reached }}/{{ questionCount }}
-                            </td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ player.best_reached }}/{{ questionCount }}</td>
                             <td class="px-4 py-2">{{ player.first_passed_at ?? '—' }}</td>
                         </tr>
 
@@ -287,29 +257,22 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         <tr v-if="analytics.guests" class="bg-surface-soft">
                             <td class="px-4 py-2">
                                 <span class="font-medium">Guests</span>
-                                <span class="ml-2 text-xs text-text-muted">
-                                    {{ analytics.guests.players }} player{{
-                                        analytics.guests.players === 1 ? '' : 's'
-                                    }}<span v-if="analytics.guests.passes > 0">
-                                        , {{ analytics.guests.passes }} passed</span
-                                    >
+                                <span class="text-text-muted ml-2 text-xs">
+                                    {{ analytics.guests.players }} player{{ analytics.guests.players === 1 ? '' : 's'
+                                    }}<span v-if="analytics.guests.passes > 0"> , {{ analytics.guests.passes }} passed</span>
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
                                 {{ analytics.guests.attempts }}
                             </td>
-                            <td class="px-4 py-2 text-right tabular-nums">
-                                {{ analytics.guests.best_reached }}/{{ questionCount }}
-                            </td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ analytics.guests.best_reached }}/{{ questionCount }}</td>
                             <td class="px-4 py-2">{{ analytics.guests.first_passed_at ?? '—' }}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <p class="mt-2 text-xs text-text-muted">
-                Guests are grouped together — they have no account to attribute a run to.
-            </p>
+            <p class="text-text-muted mt-2 text-xs">Guests are grouped together — they have no account to attribute a run to.</p>
         </section>
     </div>
 </template>

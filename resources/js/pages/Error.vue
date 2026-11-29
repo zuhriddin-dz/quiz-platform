@@ -10,9 +10,9 @@
  * status codes (403, 409, 422, 429), so `bootstrap/app.php` leaves those
  * alone — see docs/phase-10.md.
  */
-import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -57,16 +57,11 @@ const copy = computed(
 <template>
     <Head :title="copy.title" />
 
-    <div class="rounded-xl border border-dashed border-border-subtle bg-surface/60 px-6 py-16 text-center">
+    <div class="border-border-subtle bg-surface/60 rounded-xl border border-dashed px-6 py-16 text-center">
         <p class="label-eyebrow">{{ status }}</p>
-        <h1 class="mt-3 font-display text-2xl">{{ copy.title }}</h1>
-        <p class="mx-auto mt-2 max-w-md text-sm text-text-muted">{{ copy.body }}</p>
+        <h1 class="font-display mt-3 text-2xl">{{ copy.title }}</h1>
+        <p class="text-text-muted mx-auto mt-2 max-w-md text-sm">{{ copy.body }}</p>
 
-        <Link
-            href="/"
-            class="mt-6 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-        >
-            Back to Explore
-        </Link>
+        <Link href="/" class="bg-accent text-on-accent mt-6 inline-block rounded-lg px-4 py-2 text-sm font-medium"> Back to Explore </Link>
     </div>
 </template>

@@ -15,6 +15,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Pinned at v4, which is what this repo has been running. The Node 20
+      # deprecation notice in the logs is a WARNING, not the failure -- the
+      # runner forces these onto Node 24 by itself. Current majors are
+      # actions/checkout@v7 and actions/setup-node@v7; bump them as their own
+      # change, not bundled into a red-build fix.
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -23,7 +28,6 @@ jobs:
         with:
           php-version: 8.4
           tools: composer:v2
-          coverage: xdebug
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -34,10 +38,9 @@ jobs:
       - name: Install Node Dependencies
         run: npm ci
 
-      - name: Create SQLite Database
-        run: touch database/database.sqlite
-
-      - name: Install Dependencies
+      # Composer BEFORE the build, because Wayfinder's Vite plugin shells out
+      # to `php artisan wayfinder:generate` and needs vendor/ to exist.
+      - name: Install PHP Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
       - name: Copy Environment File
@@ -46,11 +49,21 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
-      - name: Publish Ziggy Configuration
-        run: php artisan ziggy:generate
+      # The starter kit published a Ziggy config here. Ziggy was removed in
+      # Phase 1 -- this app uses plain URLs and Wayfinder -- so the step called
+      # a command that does not exist and failed this job on every push,
+      # independently of anything in the test suite.
 
+      # Compiles Tailwind and type-checks nothing, but it DOES fail on an
+      # unknown utility class, which is the usual way a token rename breaks
+      # this project.
       - name: Build Assets
         run: npm run build
 
+      # Pest, via the project's own runner. `vendor/bin/phpunit` does exist
+      # (Pest depends on PHPUnit) but it does not load Pest's test files, so it
+      # reported a pass having run almost nothing.
+      #
+      # No database step is needed: phpunit.xml pins sqlite `:memory:`.
       - name: Tests
-        run: ./vendor/bin/phpunit
+        run: php artisan test

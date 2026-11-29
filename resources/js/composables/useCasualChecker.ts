@@ -41,10 +41,7 @@ export function useCasualChecker() {
      * Shuffle the questions and each question's options, and resolve which
      * display position is correct — all before the first question shows.
      */
-    const prepare = async (
-        questions: CasualQuestion[],
-        salt: string,
-    ): Promise<ShuffledQuestion[]> => {
+    const prepare = async (questions: CasualQuestion[], salt: string): Promise<ShuffledQuestion[]> => {
         const questionOrder = shuffledIndexes(questions.length);
 
         return Promise.all(
@@ -56,9 +53,7 @@ export function useCasualChecker() {
 
                 // The hash is built exactly as the server builds it; see
                 // app/Support/AnswerHash.php, which owns the format.
-                const hashes = await Promise.all(
-                    options.map((text) => sha256Hex(`${salt}:${question.id}:${text}`)),
-                );
+                const hashes = await Promise.all(options.map((text) => sha256Hex(`${salt}:${question.id}:${text}`)));
 
                 return {
                     id: question.id,

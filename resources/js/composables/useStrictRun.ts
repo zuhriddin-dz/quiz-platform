@@ -1,14 +1,7 @@
-import { computed, ref } from 'vue';
-import type {
-    AnswerVerdict,
-    FailedVerdict,
-    PassedVerdict,
-    PlayPhase,
-    PlayQuestion,
-    StartedRun,
-} from '@/types/play';
 import { useFocusGuard } from '@/composables/useFocusGuard';
 import { useRunTimer } from '@/composables/useRunTimer';
+import type { AnswerVerdict, FailedVerdict, PassedVerdict, PlayPhase, PlayQuestion, StartedRun } from '@/types/play';
+import { computed, ref } from 'vue';
 
 /**
  * The strict-mode state machine, in one place.
@@ -52,8 +45,7 @@ export function useStrictRun(quizUlid: string) {
         () => void submit({ reason: 'focus_lost' }),
     );
 
-    const csrf = (): string =>
-        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+    const csrf = (): string => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
     const post = async <T>(url: string, body: unknown): Promise<T> => {
         const response = await fetch(url, {

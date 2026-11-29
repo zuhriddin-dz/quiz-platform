@@ -10,8 +10,8 @@
  * a vocabulary site the words are what you are choosing between, so the
  * metadata stays quiet underneath.
  */
-import { Link } from '@inertiajs/vue3';
 import ModeBadge from '@/components/ModeBadge.vue';
+import { Link } from '@inertiajs/vue3';
 
 defineProps<{
     quiz: {
@@ -31,24 +31,19 @@ defineProps<{
 <template>
     <Link
         :href="`/q/${quiz.ulid}`"
-        class="group flex h-full flex-col gap-4 rounded-xl border border-border-subtle bg-surface p-5 shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-border-strong"
+        class="group border-border-subtle bg-surface hover:border-border-strong flex h-full flex-col gap-4 rounded-xl border p-5 shadow-[var(--shadow-card)] transition-colors duration-150"
     >
-        <h3 class="font-display text-xl leading-snug group-hover:text-accent-text">
+        <h3 class="font-display group-hover:text-accent-text text-xl leading-snug">
             {{ quiz.title }}
         </h3>
 
-        <div class="flex items-center gap-2 text-xs text-text-muted">
-            <img
-                v-if="quiz.creator.avatar_url"
-                :src="quiz.creator.avatar_url"
-                alt=""
-                class="size-5 rounded-full"
-            />
-            <span v-else class="size-5 rounded-full bg-surface-sunken" />
+        <div class="text-text-muted flex items-center gap-2 text-xs">
+            <img v-if="quiz.creator.avatar_url" :src="quiz.creator.avatar_url" alt="" class="size-5 rounded-full" />
+            <span v-else class="bg-surface-sunken size-5 rounded-full" />
             <span class="truncate">{{ quiz.creator.name }}</span>
         </div>
 
-        <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-text-muted">
+        <div class="text-text-muted mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
             <!-- R6.6 — the badge belongs on cards as well as the play screen. -->
             <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
 

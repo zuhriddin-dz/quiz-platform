@@ -6,9 +6,9 @@
  * R7.8 — Creator Studio is a sign-in prompt for guests, not a hidden link:
  * they should be able to see that creating quizzes exists.
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
 import SoundToggle from '@/components/SoundToggle.vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{ search?: string | null }>();
 
@@ -56,15 +56,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <header class="border-b border-border-subtle bg-bg/85 backdrop-blur-sm">
+    <header class="border-border-subtle bg-bg/85 border-b backdrop-blur-sm">
         <div class="mx-auto flex max-w-6xl items-center gap-5 px-6 py-3.5">
             <!-- The wordmark is serif, like the quiz titles and prompts: the
                  one place the identity is stated outright. -->
-            <Link
-                href="/"
-                class="shrink-0 font-display text-xl leading-none tracking-tight"
-                aria-label="Quiz — home"
-            >
+            <Link href="/" class="font-display shrink-0 text-xl leading-none tracking-tight" aria-label="Quiz — home">
                 Quiz<span class="text-accent-text">.</span>
             </Link>
 
@@ -76,7 +72,7 @@ onBeforeUnmount(() => {
                     type="search"
                     placeholder="Search quizzes"
                     maxlength="80"
-                    class="w-full max-w-sm rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-sm placeholder:text-text-muted focus:border-border-strong"
+                    class="border-border-subtle bg-surface placeholder:text-text-muted focus:border-border-strong w-full max-w-sm rounded-lg border px-3.5 py-2 text-sm"
                 />
             </form>
 
@@ -86,9 +82,7 @@ onBeforeUnmount(() => {
                 <SoundToggle />
 
                 <template v-if="user()">
-                    <Link href="/studio" class="hidden font-medium hover:text-accent-text sm:block">
-                        Creator Studio
-                    </Link>
+                    <Link href="/studio" class="hover:text-accent-text hidden font-medium sm:block"> Creator Studio </Link>
 
                     <div ref="menuRoot" class="relative">
                         <button
@@ -99,50 +93,26 @@ onBeforeUnmount(() => {
                             :aria-label="`Account menu for ${user()!.name}`"
                             @click="menuOpen = !menuOpen"
                         >
-                            <img
-                                v-if="user()?.avatar_url"
-                                :src="user()!.avatar_url!"
-                                alt=""
-                                class="size-8 rounded-full ring-1 ring-border-subtle"
-                            />
-                            <span
-                                v-else
-                                class="size-8 rounded-full bg-surface-sunken ring-1 ring-border-subtle"
-                            />
+                            <img v-if="user()?.avatar_url" :src="user()!.avatar_url!" alt="" class="ring-border-subtle size-8 rounded-full ring-1" />
+                            <span v-else class="bg-surface-sunken ring-border-subtle size-8 rounded-full ring-1" />
                         </button>
 
                         <div
                             v-if="menuOpen"
                             role="menu"
-                            class="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-border-subtle bg-surface py-1 shadow-[var(--shadow-card)]"
+                            class="border-border-subtle bg-surface absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border py-1 shadow-[var(--shadow-card)]"
                         >
-                            <p class="truncate px-3.5 py-2 text-xs text-text-muted">
+                            <p class="text-text-muted truncate px-3.5 py-2 text-xs">
                                 {{ user()!.name }}
                             </p>
 
-                            <Link
-                                href="/plays"
-                                role="menuitem"
-                                class="block px-3.5 py-2 hover:bg-surface-soft"
-                            >
-                                My plays
-                            </Link>
+                            <Link href="/plays" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2"> My plays </Link>
 
-                            <Link
-                                href="/studio"
-                                role="menuitem"
-                                class="block px-3.5 py-2 hover:bg-surface-soft sm:hidden"
-                            >
-                                Creator Studio
-                            </Link>
+                            <Link href="/studio" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2 sm:hidden"> Creator Studio </Link>
 
                             <!-- POST, so a link cannot sign someone out. -->
                             <form method="POST" action="/logout">
-                                <button
-                                    type="submit"
-                                    role="menuitem"
-                                    class="block w-full px-3.5 py-2 text-left hover:bg-surface-soft"
-                                >
+                                <button type="submit" role="menuitem" class="hover:bg-surface-soft block w-full px-3.5 py-2 text-left">
                                     Sign out
                                 </button>
                             </form>
@@ -152,16 +122,11 @@ onBeforeUnmount(() => {
 
                 <template v-else>
                     <!-- R7.8 — visible to guests, and a sign-in prompt. -->
-                    <a
-                        href="/auth/google/redirect"
-                        class="hidden font-medium text-text-muted hover:text-accent-text sm:block"
-                    >
-                        Creator Studio
-                    </a>
+                    <a href="/auth/google/redirect" class="text-text-muted hover:text-accent-text hidden font-medium sm:block"> Creator Studio </a>
 
                     <a
                         href="/auth/google/redirect"
-                        class="rounded-lg bg-accent px-3.5 py-2 font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                        class="bg-accent text-on-accent hover:bg-accent-hover rounded-lg px-3.5 py-2 font-medium transition-colors"
                     >
                         Sign in
                     </a>

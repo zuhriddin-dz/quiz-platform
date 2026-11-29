@@ -15,18 +15,18 @@
  * `.night` repoints the semantic colour tokens (resources/css/app.css), so
  * OptionGrid, Countdown and RunResult need no dark-mode classes of their own.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
-import Countdown from '@/components/play/Countdown.vue';
 import ModeBadge from '@/components/ModeBadge.vue';
+import Countdown from '@/components/play/Countdown.vue';
 import OptionGrid from '@/components/play/OptionGrid.vue';
-import QuizCard from '@/components/QuizCard.vue';
 import RunResult from '@/components/play/RunResult.vue';
-import { usePointerLayout } from '@/composables/usePointerLayout';
+import QuizCard from '@/components/QuizCard.vue';
 import { useCasualRun } from '@/composables/useCasualRun';
+import { usePointerLayout } from '@/composables/usePointerLayout';
 import { useSound } from '@/composables/useSound';
 import { useStrictRun } from '@/composables/useStrictRun';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, router } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -97,28 +97,18 @@ const result = computed(() => active.value.result.value);
 const isPlaying = computed(() => active.value.isPlaying.value);
 const timer = computed(() => active.value.timer);
 
-const prompt = computed(() =>
-    isCasual ? (casual!.question.value?.prompt ?? '') : (strict!.question.value?.prompt ?? ''),
-);
+const prompt = computed(() => (isCasual ? (casual!.question.value?.prompt ?? '') : (strict!.question.value?.prompt ?? '')));
 
-const options = computed<string[]>(() =>
-    isCasual ? (casual!.question.value?.options ?? []) : (strict!.question.value?.options ?? []),
-);
+const options = computed<string[]>(() => (isCasual ? (casual!.question.value?.options ?? []) : (strict!.question.value?.options ?? [])));
 
-const questionNumber = computed(() =>
-    isCasual ? casual!.questionNumber.value : (strict!.question.value?.number ?? 0),
-);
+const questionNumber = computed(() => (isCasual ? casual!.questionNumber.value : (strict!.question.value?.number ?? 0)));
 
-const questionCount = computed(() =>
-    isCasual ? casual!.questionCount.value : strict!.questionCount.value,
-);
+const questionCount = computed(() => (isCasual ? casual!.questionCount.value : strict!.questionCount.value));
 
 const wrongIndex = computed<number | null>(() => {
     if (isCasual) return casual!.wrongIndex.value;
 
-    return strict!.result.value?.verdict === 'failed'
-        ? strict!.result.value.chosen_displayed_index
-        : null;
+    return strict!.result.value?.verdict === 'failed' ? strict!.result.value.chosen_displayed_index : null;
 });
 
 const start = (): void => void active.value.start();
@@ -133,9 +123,7 @@ const exitRun = (): void => {
     active.value.phase.value = 'idle';
 };
 
-const showOptions = computed(
-    () => options.value.length > 0 && ['question', 'checking', 'failed'].includes(phase.value),
-);
+const showOptions = computed(() => options.value.length > 0 && ['question', 'checking', 'failed'].includes(phase.value));
 
 /** R6.2 — casual has no checking state, so this is always false there. */
 const isChecking = computed(() => phase.value === 'checking');
@@ -199,15 +187,11 @@ const toggleVote = (): void => {
 
 /** R7.4 — whole percents; there is no difficulty label. */
 const passRatePercent = computed(() =>
-    props.stats?.pass_rate === null || props.stats?.pass_rate === undefined
-        ? null
-        : Math.round(props.stats.pass_rate * 100),
+    props.stats?.pass_rate === null || props.stats?.pass_rate === undefined ? null : Math.round(props.stats.pass_rate * 100),
 );
 
 const averageReached = computed(() =>
-    props.stats?.average_reached === null || props.stats?.average_reached === undefined
-        ? null
-        : props.stats.average_reached.toFixed(1),
+    props.stats?.average_reached === null || props.stats?.average_reached === undefined ? null : props.stats.average_reached.toFixed(1),
 );
 
 const onKeydown = (event: KeyboardEvent): void => {
@@ -226,12 +210,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     <Head :title="quiz.title" />
 
     <!-- R4.4 — unpublished, and not the creator -->
-    <div
-        v-if="unavailable"
-        class="rounded-xl border border-dashed border-border-subtle bg-surface/60 px-6 py-16 text-center"
-    >
+    <div v-if="unavailable" class="border-border-subtle bg-surface/60 rounded-xl border border-dashed px-6 py-16 text-center">
         <h1 class="font-display text-2xl">{{ quiz.title }}</h1>
-        <p class="mt-2 text-sm text-text-muted">This quiz is no longer available.</p>
+        <p class="text-text-muted mt-2 text-sm">This quiz is no longer available.</p>
     </div>
 
     <div v-else class="max-w-2xl">
@@ -239,22 +220,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         <header class="mb-8">
             <h1 class="font-display text-3xl leading-tight sm:text-4xl">{{ quiz.title }}</h1>
 
-            <div class="mt-3 flex items-center gap-2 text-sm text-text-muted">
-                <img
-                    v-if="quiz.creator.avatar_url"
-                    :src="quiz.creator.avatar_url"
-                    alt=""
-                    class="size-6 rounded-full"
-                />
-                <span v-else class="size-6 rounded-full bg-surface-sunken" />
+            <div class="text-text-muted mt-3 flex items-center gap-2 text-sm">
+                <img v-if="quiz.creator.avatar_url" :src="quiz.creator.avatar_url" alt="" class="size-6 rounded-full" />
+                <span v-else class="bg-surface-sunken size-6 rounded-full" />
                 <span>{{ quiz.creator.name }}</span>
             </div>
 
-            <p v-if="quiz.description" class="mt-4 text-lg leading-relaxed text-text-muted">
+            <p v-if="quiz.description" class="text-text-muted mt-4 text-lg leading-relaxed">
                 {{ quiz.description }}
             </p>
 
-            <div class="mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm text-text-muted">
+            <div class="text-text-muted mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
                 <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" with-hint />
                 <span>{{ quiz.question_count }} questions</span>
                 <span aria-hidden="true">·</span>
@@ -263,9 +239,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <span class="tabular-nums">{{ quiz.runs_count }} plays</span>
             </div>
 
-            <p v-if="quiz.status !== 'published'" class="mt-4 text-xs text-text-muted">
-                Only you can see this — it is a {{ quiz.status }}.
-            </p>
+            <p v-if="quiz.status !== 'published'" class="text-text-muted mt-4 text-xs">Only you can see this — it is a {{ quiz.status }}.</p>
         </header>
 
         <!-- Start (R7.3) -->
@@ -273,36 +247,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             <button
                 type="button"
                 :disabled="!quiz.is_playable"
-                class="w-full rounded-xl bg-accent px-8 py-4 text-base font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50 sm:w-auto sm:px-12"
+                class="bg-accent text-on-accent hover:bg-accent-hover w-full rounded-xl px-8 py-4 text-base font-medium transition-colors disabled:opacity-50 sm:w-auto sm:px-12"
                 @click="start"
             >
                 Start
             </button>
 
-            <p v-if="!quiz.is_playable" class="mt-3 text-sm text-text-muted">
-                This quiz has no questions yet.
-            </p>
-            <p v-else class="mt-3 text-xs text-text-muted">
+            <p v-if="!quiz.is_playable" class="text-text-muted mt-3 text-sm">This quiz has no questions yet.</p>
+            <p v-else class="text-text-muted mt-3 text-xs">
                 One wrong answer, one timeout or leaving the tab ends the run.
                 <span v-if="hasKeyboardLayout">Press Enter to start.</span>
             </p>
 
-            <p v-if="error" class="mt-4 text-sm text-danger-text">{{ error }}</p>
+            <p v-if="error" class="text-danger-text mt-4 text-sm">{{ error }}</p>
         </section>
 
         <!-- Upvote (R7.3, R8.1) -->
-        <div class="mb-10 flex items-center gap-3 border-y border-border-subtle py-4">
+        <div class="border-border-subtle mb-10 flex items-center gap-3 border-y py-4">
             <button
                 v-if="can_vote"
                 type="button"
                 :disabled="voting"
                 :aria-pressed="has_voted"
-                :class="
-                    has_voted
-                        ? 'border-accent bg-accent text-on-accent'
-                        : 'border-border-strong hover:bg-surface-soft'
-                "
-                class="rounded-lg border border-border-subtle px-4 py-1.5 text-sm font-medium tabular-nums transition-colors disabled:opacity-60"
+                :class="has_voted ? 'border-accent bg-accent text-on-accent' : 'border-border-strong hover:bg-surface-soft'"
+                class="border-border-subtle rounded-lg border px-4 py-1.5 text-sm font-medium tabular-nums transition-colors disabled:opacity-60"
                 :title="has_voted ? 'Remove your upvote' : 'Upvote this quiz'"
                 @click="toggleVote"
             >
@@ -314,14 +282,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             <a
                 v-else-if="!quiz.is_creator"
                 href="/auth/google/redirect"
-                class="rounded-lg border border-border-strong px-4 py-1.5 text-sm font-medium tabular-nums hover:bg-surface-soft"
+                class="border-border-strong hover:bg-surface-soft rounded-lg border px-4 py-1.5 text-sm font-medium tabular-nums"
             >
                 <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }}
             </a>
 
-            <span v-else class="text-sm text-text-muted tabular-nums">
-                <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }} — you cannot upvote your
-                own quiz
+            <span v-else class="text-text-muted text-sm tabular-nums">
+                <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }} — you cannot upvote your own quiz
             </span>
         </div>
 
@@ -332,31 +299,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
                 <div v-if="stats.has_enough_runs" class="space-y-1">
                     <p class="font-display text-2xl tabular-nums">{{ passRatePercent }}%</p>
-                    <p class="text-sm text-text-muted">
-                        pass rate · {{ averageReached }} of {{ quiz.question_count }} reached on
-                        average
-                    </p>
+                    <p class="text-text-muted text-sm">pass rate · {{ averageReached }} of {{ quiz.question_count }} reached on average</p>
                 </div>
 
-                <p v-else class="text-sm text-text-muted">Not enough plays yet.</p>
+                <p v-else class="text-text-muted text-sm">Not enough plays yet.</p>
             </section>
 
             <section v-if="your_stats">
                 <h2 class="label-eyebrow mb-3">Your stats</h2>
 
                 <div class="space-y-1">
-                    <p class="font-display text-2xl tabular-nums">
-                        {{ your_stats.best_reached }}/{{ quiz.question_count }}
-                    </p>
-                    <p class="text-sm text-text-muted">
-                        best · {{ your_stats.attempts }} attempt{{
-                            your_stats.attempts === 1 ? '' : 's'
-                        }}
-                    </p>
-                    <p v-if="your_stats.passed" class="text-sm text-success-text">
-                        Passed<span v-if="your_stats.first_passed_at">
-                            on {{ your_stats.first_passed_at }}</span
-                        >
+                    <p class="font-display text-2xl tabular-nums">{{ your_stats.best_reached }}/{{ quiz.question_count }}</p>
+                    <p class="text-text-muted text-sm">best · {{ your_stats.attempts }} attempt{{ your_stats.attempts === 1 ? '' : 's' }}</p>
+                    <p v-if="your_stats.passed" class="text-success-text text-sm">
+                        Passed<span v-if="your_stats.first_passed_at"> on {{ your_stats.first_passed_at }}</span>
                     </p>
                 </div>
             </section>
@@ -378,30 +334,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     <Teleport to="body">
         <div
             v-if="inRun"
-            class="night fixed inset-0 z-50 overflow-y-auto bg-bg text-text"
+            class="night bg-bg text-text fixed inset-0 z-50 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             :aria-label="`Playing ${quiz.title}`"
         >
             <!-- The timer is the brightest, widest thing on screen. It freezes
                  during 'checking', which is the honest thing to show (R5.8). -->
-            <div
-                v-if="phase === 'question' || phase === 'checking'"
-                class="fixed inset-x-0 top-0 h-1 bg-surface-sunken"
-            >
-                <div
-                    class="h-full bg-accent transition-[width] duration-100 ease-linear"
-                    :style="{ width: `${timer.fraction.value * 100}%` }"
-                />
+            <div v-if="phase === 'question' || phase === 'checking'" class="bg-surface-sunken fixed inset-x-0 top-0 h-1">
+                <div class="bg-accent h-full transition-[width] duration-100 ease-linear" :style="{ width: `${timer.fraction.value * 100}%` }" />
             </div>
 
             <div class="mx-auto flex min-h-full max-w-3xl flex-col px-6 py-10">
-                <div class="mb-10 flex items-baseline justify-between text-xs text-text-muted">
+                <div class="text-text-muted mb-10 flex items-baseline justify-between text-xs">
                     <span class="truncate">{{ quiz.title }}</span>
 
                     <span v-if="phase === 'question' || phase === 'checking'" class="tabular-nums">
                         {{ questionNumber }} / {{ questionCount }}
-                        <span class="ms-3 text-text-muted">
+                        <span class="text-text-muted ms-3">
                             {{ isChecking ? 'checking…' : `${timer.secondsLeft.value}s` }}
                         </span>
                     </span>
@@ -416,7 +366,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                          than disappears, so the result is what draws the eye. -->
                     <p
                         v-if="showOptions"
-                        class="mb-10 text-center font-display text-2xl leading-snug transition-opacity sm:text-3xl"
+                        class="font-display mb-10 text-center text-2xl leading-snug transition-opacity sm:text-3xl"
                         :class="phase === 'failed' ? 'opacity-60' : ''"
                     >
                         {{ prompt }}
@@ -431,13 +381,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         @choose="choose"
                     />
 
-                    <RunResult
-                        v-if="result"
-                        :result="result"
-                        class="mt-10"
-                        @retry="start"
-                        @exit="exitRun"
-                    />
+                    <RunResult v-if="result" :result="result" class="mt-10" @retry="start" @exit="exitRun" />
                 </div>
             </div>
         </div>

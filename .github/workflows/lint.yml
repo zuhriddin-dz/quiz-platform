@@ -11,12 +11,17 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
+      # Pinned at v4, which is what this repo has been running. The Node 20
+      # deprecation notice in the logs is a WARNING, not the failure -- the
+      # runner forces these onto Node 24 by itself. Current majors are
+      # actions/checkout@v7 and actions/setup-node@v7; bump them as their own
+      # change, not bundled into a red-build fix.
       - uses: actions/checkout@v4
 
       - name: Setup PHP
@@ -24,22 +29,29 @@ jobs:
         with:
           php-version: '8.4'
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
       - name: Install Dependencies
         run: |
           composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
+          npm ci
 
-      - name: Run Pint
-        run: vendor/bin/pint
+      # `pint` and `prettier --write` REWRITE files. This job has no commit
+      # step (the starter kit's was commented out), so in write mode their
+      # output was thrown away and neither could ever fail on a style
+      # difference -- only on a file too broken to parse. The check modes below
+      # are what make this job an actual gate.
+      #
+      # Run `vendor/bin/pint` and `npm run format` locally before pushing.
+      - name: Check PHP formatting
+        run: vendor/bin/pint --test
 
-      - name: Format Frontend
-        run: npm run format
+      - name: Check frontend formatting
+        run: npm run format:check
 
-      - name: Lint Frontend
-        run: npm run lint
-
-      # - name: Commit Changes
-      #   uses: stefanzweifel/git-auto-commit-action@v5
-      #   with:
-      #     commit_message: fix code style
-      #     commit_options: '--no-verify'
+      - name: Lint frontend
+        run: npm run lint -- --no-fix

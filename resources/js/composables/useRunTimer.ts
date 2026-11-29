@@ -83,9 +83,7 @@ export function useRunTimer(onExpire: () => void) {
 
     const secondsLeft = computed(() => Math.ceil(remainingMs.value / 1000));
 
-    const fraction = computed(() =>
-        durationMs.value === 0 ? 0 : remainingMs.value / durationMs.value,
-    );
+    const fraction = computed(() => (durationMs.value === 0 ? 0 : remainingMs.value / durationMs.value));
 
     onBeforeUnmount(stopLoop);
 

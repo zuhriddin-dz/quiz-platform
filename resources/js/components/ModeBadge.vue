@@ -20,26 +20,19 @@ const props = defineProps<{
 
 const text = props.label ?? (props.mode === 'strict' ? 'Strict' : 'Casual');
 
-const hint =
-    props.mode === 'strict'
-        ? 'Timed by the server, one question at a time.'
-        : 'Timed in your browser. Results are self-reported.';
+const hint = props.mode === 'strict' ? 'Timed by the server, one question at a time.' : 'Timed in your browser. Results are self-reported.';
 </script>
 
 <template>
     <span class="inline-flex flex-col gap-1">
         <span
-            class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border-subtle px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-text-muted"
+            class="border-border-subtle text-2xs text-text-muted inline-flex w-fit items-center gap-1.5 rounded-lg border px-2 py-0.5 font-semibold tracking-wide uppercase"
             :title="hint"
         >
-            <span
-                aria-hidden="true"
-                class="size-1.5 rounded-full"
-                :class="mode === 'strict' ? 'bg-accent' : 'border border-current'"
-            />
+            <span aria-hidden="true" class="size-1.5 rounded-full" :class="mode === 'strict' ? 'bg-accent' : 'border border-current'" />
             {{ text }}
         </span>
 
-        <span v-if="withHint" class="text-xs text-text-muted">{{ hint }}</span>
+        <span v-if="withHint" class="text-text-muted text-xs">{{ hint }}</span>
     </span>
 </template>

@@ -13,7 +13,7 @@ const { muted, toggleMuted } = useSound();
 <template>
     <button
         type="button"
-        class="rounded p-1.5 text-text-muted hover:bg-surface-sunken"
+        class="text-text-muted hover:bg-surface-sunken rounded p-1.5"
         :aria-pressed="muted"
         :title="muted ? 'Unmute sound' : 'Mute sound'"
         @click="toggleMuted"
@@ -22,13 +22,7 @@ const { muted, toggleMuted } = useSound();
 
         <!-- Speaker, crossed out when muted. -->
         <svg class="size-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path
-                d="M4 8h2l3-3v10l-3-3H4z"
-                fill="currentColor"
-                stroke="currentColor"
-                stroke-width="1.2"
-                stroke-linejoin="round"
-            />
+            <path d="M4 8h2l3-3v10l-3-3H4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
             <template v-if="muted">
                 <path d="M12 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
             </template>

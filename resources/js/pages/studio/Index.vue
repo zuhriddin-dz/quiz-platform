@@ -5,11 +5,11 @@
  * Every action is gated on the row's own `can` flags, which come straight from
  * QuizPolicy, so the UI never offers something the server would refuse.
  */
-import { computed, ref } from 'vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -40,15 +40,13 @@ defineProps<{ quizzes: StudioQuiz[] }>();
 
 /* R11.5 — the entry point only exists where the server can actually generate.
  * Shared from HandleInertiaRequests; the route 404s regardless. */
-const aiEnabled = computed<boolean>(
-    () => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false,
-);
+const aiEnabled = computed<boolean>(() => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false);
 
 /* The word carries the meaning; the tone only reinforces it. There is no
  * warning tone in the system, so `unpublished` reads as quiet rather than
  * alarming — it is a deliberate act, not a problem. */
 const statusTone = (status: StudioQuiz['status']): 'success' | 'neutral' | 'quiet' =>
-    ({ draft: 'neutral', published: 'success', unpublished: 'quiet' } as const)[status];
+    (({ draft: 'neutral', published: 'success', unpublished: 'quiet' }) as const)[status];
 
 /* ---------------------------------------------------------------- publishing
  * R4.3 — Listed or Unlisted is chosen again on EVERY publish, including
@@ -57,6 +55,20 @@ const statusTone = (status: StudioQuiz['status']): 'success' | 'neutral' | 'quie
 const publishing = ref<StudioQuiz | null>(null);
 
 const publishForm = useForm<{ is_listed: boolean | null }>({ is_listed: null });
+
+/*
+ * The server can reject a publish with a `publish` error that is not a form
+ * field at all — R4.1's blockers, re-checked at submit in case the quiz changed
+ * in another tab. `useForm` infers its error keys from the form shape, so
+ * `publish` is not among them and needs a cast.
+ *
+ * The cast lives HERE, not in the template, and that is not a style
+ * preference: `Record<string, string>` inside a template attribute makes
+ * Prettier's Vue parser read `<string,` as an opening tag, so the next closing
+ * tag looks unmatched and the whole file fails to parse. It took the CI lint
+ * job down with "Unexpected closing tag p".
+ */
+const publishError = computed<string | null>(() => (publishForm.errors as Record<string, string | undefined>).publish ?? null);
 
 const openPublishDialog = (quiz: StudioQuiz): void => {
     publishing.value = quiz;
@@ -107,7 +119,7 @@ const destroy = (quiz: StudioQuiz): void => {
         <header class="mb-8 flex items-center justify-between gap-4">
             <div>
                 <h1 class="font-display text-3xl leading-tight">Creator Studio</h1>
-                <p class="mt-2 text-text-muted">Everything you have made, published or not.</p>
+                <p class="text-text-muted mt-2">Everything you have made, published or not.</p>
             </div>
 
             <!-- Two ways in, one primary. Generating is the faster path but
@@ -115,20 +127,11 @@ const destroy = (quiz: StudioQuiz): void => {
                  and generating sits beside it as an alternative rather than
                  as the default. -->
             <div class="flex shrink-0 items-center gap-3">
-                <Link
-                    v-if="aiEnabled"
-                    href="/studio/quizzes/generate"
-                    class="rounded-lg border border-border-strong px-4 py-2 text-sm font-medium"
-                >
+                <Link v-if="aiEnabled" href="/studio/quizzes/generate" class="border-border-strong rounded-lg border px-4 py-2 text-sm font-medium">
                     Generate with AI
                 </Link>
 
-                <Link
-                    href="/studio/quizzes/create"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-                >
-                    New quiz
-                </Link>
+                <Link href="/studio/quizzes/create" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium"> New quiz </Link>
             </div>
         </header>
 
@@ -139,17 +142,14 @@ const destroy = (quiz: StudioQuiz): void => {
         >
             <template #action>
                 <div class="flex flex-wrap items-center justify-center gap-3">
-                    <Link
-                        href="/studio/quizzes/create"
-                        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-                    >
+                    <Link href="/studio/quizzes/create" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium">
                         Create your first quiz
                     </Link>
 
                     <Link
                         v-if="aiEnabled"
                         href="/studio/quizzes/generate"
-                        class="rounded-lg border border-border-strong px-4 py-2 text-sm font-medium"
+                        class="border-border-strong rounded-lg border px-4 py-2 text-sm font-medium"
                     >
                         Generate one with AI
                     </Link>
@@ -157,13 +157,13 @@ const destroy = (quiz: StudioQuiz): void => {
             </template>
         </EmptyState>
 
-        <ul v-else class="divide-y rounded-lg border border-border-subtle">
+        <ul v-else class="border-border-subtle divide-y rounded-lg border">
             <li v-for="quiz in quizzes" :key="quiz.ulid" class="p-4">
                 <div class="flex items-start gap-4">
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">{{ quiz.title }}</p>
 
-                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                        <p class="text-text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <StatusPill :tone="statusTone(quiz.status)">{{ quiz.status_label }}</StatusPill>
 
                             <!-- Visibility only means something once published. -->
@@ -180,41 +180,21 @@ const destroy = (quiz: StudioQuiz): void => {
                     </div>
 
                     <div class="flex shrink-0 flex-wrap items-center justify-end gap-3 text-sm">
-                        <Link
-                            v-if="quiz.can.update"
-                            :href="`/studio/quizzes/${quiz.ulid}/edit`"
-                            class="font-medium underline"
-                        >
-                            Edit
-                        </Link>
+                        <Link v-if="quiz.can.update" :href="`/studio/quizzes/${quiz.ulid}/edit`" class="font-medium underline"> Edit </Link>
 
                         <button
                             v-if="quiz.can.publish"
                             type="button"
                             :disabled="quiz.publish_blockers.length > 0"
-                            class="font-medium underline disabled:cursor-not-allowed disabled:text-text-muted disabled:no-underline"
+                            class="disabled:text-text-muted font-medium underline disabled:cursor-not-allowed disabled:no-underline"
                             @click="openPublishDialog(quiz)"
                         >
                             {{ quiz.status === 'unpublished' ? 'Publish again' : 'Publish' }}
                         </button>
 
-                        <button
-                            v-if="quiz.can.unpublish"
-                            type="button"
-                            class="font-medium underline"
-                            @click="unpublish(quiz)"
-                        >
-                            Unpublish
-                        </button>
+                        <button v-if="quiz.can.unpublish" type="button" class="font-medium underline" @click="unpublish(quiz)">Unpublish</button>
 
-                        <button
-                            v-if="quiz.can.duplicate"
-                            type="button"
-                            class="font-medium underline"
-                            @click="duplicate(quiz)"
-                        >
-                            Duplicate
-                        </button>
+                        <button v-if="quiz.can.duplicate" type="button" class="font-medium underline" @click="duplicate(quiz)">Duplicate</button>
 
                         <!-- R9.5 — stays available after unpublishing. -->
                         <Link
@@ -225,12 +205,7 @@ const destroy = (quiz: StudioQuiz): void => {
                             Stats
                         </Link>
 
-                        <button
-                            v-if="quiz.can.delete"
-                            type="button"
-                            class="font-medium text-danger-text underline"
-                            @click="destroy(quiz)"
-                        >
+                        <button v-if="quiz.can.delete" type="button" class="text-danger-text font-medium underline" @click="destroy(quiz)">
                             Delete
                         </button>
                     </div>
@@ -240,7 +215,7 @@ const destroy = (quiz: StudioQuiz): void => {
                      greying it out. -->
                 <ul
                     v-if="quiz.publish_blockers.length > 0"
-                    class="mt-3 list-inside list-disc rounded-lg border border-border-subtle bg-surface-soft p-3 text-xs text-text-muted"
+                    class="border-border-subtle bg-surface-soft text-text-muted mt-3 list-inside list-disc rounded-lg border p-3 text-xs"
                 >
                     <li v-for="blocker in quiz.publish_blockers" :key="blocker">{{ blocker }}</li>
                 </ul>
@@ -255,12 +230,11 @@ const destroy = (quiz: StudioQuiz): void => {
             aria-modal="true"
             aria-labelledby="publish-title"
         >
-            <div class="w-full max-w-md rounded-lg bg-surface p-6">
+            <div class="bg-surface w-full max-w-md rounded-lg p-6">
                 <h2 id="publish-title" class="text-lg font-semibold">Publish “{{ publishing.title }}”</h2>
 
-                <p class="mt-2 text-sm text-text-muted">
-                    Once published, the questions, options, timer and mode are fixed permanently. To
-                    change anything later, duplicate it as a draft.
+                <p class="text-text-muted mt-2 text-sm">
+                    Once published, the questions, options, timer and mode are fixed permanently. To change anything later, duplicate it as a draft.
                 </p>
 
                 <fieldset class="mt-5 space-y-3">
@@ -270,7 +244,7 @@ const destroy = (quiz: StudioQuiz): void => {
                         <input v-model="publishForm.is_listed" type="radio" :value="true" class="mt-1" />
                         <span>
                             <span class="font-medium">Listed</span>
-                            <span class="block text-text-muted">Shown on Explore to everyone.</span>
+                            <span class="text-text-muted block">Shown on Explore to everyone.</span>
                         </span>
                     </label>
 
@@ -278,32 +252,28 @@ const destroy = (quiz: StudioQuiz): void => {
                         <input v-model="publishForm.is_listed" type="radio" :value="false" class="mt-1" />
                         <span>
                             <span class="font-medium">Unlisted</span>
-                            <span class="block text-text-muted">
-                                Only reachable by its link. Anyone with the link can play it.
-                            </span>
+                            <span class="text-text-muted block"> Only reachable by its link. Anyone with the link can play it. </span>
                         </span>
                     </label>
                 </fieldset>
 
-                <p v-if="publishForm.errors.is_listed" class="mt-2 text-sm text-danger-text">
+                <p v-if="publishForm.errors.is_listed" class="text-danger-text mt-2 text-sm">
                     {{ publishForm.errors.is_listed }}
                 </p>
 
                 <!-- Server-side publish validation, in case the quiz changed
                      in another tab since this page loaded. -->
-                <p v-if="(publishForm.errors as Record<string, string>).publish" class="mt-2 text-sm text-danger-text">
-                    {{ (publishForm.errors as Record<string, string>).publish }}
+                <p v-if="publishError" class="text-danger-text mt-2 text-sm">
+                    {{ publishError }}
                 </p>
 
                 <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" class="px-3 py-2 text-sm" @click="publishing = null">
-                        Cancel
-                    </button>
+                    <button type="button" class="px-3 py-2 text-sm" @click="publishing = null">Cancel</button>
 
                     <button
                         type="button"
                         :disabled="publishForm.processing || publishForm.is_listed === null"
-                        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+                        class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
                         @click="confirmPublish"
                     >
                         Publish

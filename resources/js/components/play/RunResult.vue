@@ -12,8 +12,8 @@
  * The confetti is a ~30-line canvas, deliberately not a dependency: one more
  * package for one moment of celebration is not worth the install.
  */
-import { onMounted, ref } from 'vue';
 import type { CasualVerdict, FailedVerdict, PassedVerdict } from '@/types/play';
+import { onMounted, ref } from 'vue';
 
 const props = defineProps<{ result: PassedVerdict | FailedVerdict | CasualVerdict }>();
 
@@ -94,40 +94,29 @@ onMounted(() => {
 
 <template>
     <section class="relative text-center" aria-live="polite">
-        <canvas
-            v-if="result.verdict === 'passed'"
-            ref="canvas"
-            class="pointer-events-none absolute inset-0 h-full w-full"
-            aria-hidden="true"
-        />
+        <canvas v-if="result.verdict === 'passed'" ref="canvas" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
 
         <div class="relative space-y-3 py-8">
             <template v-if="result.verdict === 'passed'">
                 <p class="label-eyebrow text-success-text">Perfect run</p>
-                <p class="font-display text-3xl">
-                    {{ result.reached }}/{{ result.question_count }}
-                </p>
+                <p class="font-display text-3xl">{{ result.reached }}/{{ result.question_count }}</p>
             </template>
 
             <template v-else>
                 <p v-if="banner()" class="label-eyebrow text-danger-text">{{ banner() }}</p>
                 <p v-else class="label-eyebrow text-danger-text">Wrong answer</p>
-                <p class="font-display text-3xl">
-                    Reached {{ result.reached }}/{{ result.question_count }}
-                </p>
+                <p class="font-display text-3xl">Reached {{ result.reached }}/{{ result.question_count }}</p>
             </template>
 
             <!-- Signed-in players only; guests get nulls from the server. -->
-            <p v-if="result.attempt !== null" class="text-sm text-text-muted tabular-nums">
-                Attempt #{{ result.attempt }} · Best {{ result.best_reached }}/{{
-                    result.question_count
-                }}
+            <p v-if="result.attempt !== null" class="text-text-muted text-sm tabular-nums">
+                Attempt #{{ result.attempt }} · Best {{ result.best_reached }}/{{ result.question_count }}
             </p>
 
             <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
                 <button
                     type="button"
-                    class="rounded-lg bg-accent px-6 py-2.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                    class="bg-accent text-on-accent hover:bg-accent-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors"
                     @click="$emit('retry')"
                 >
                     Retry
@@ -135,16 +124,14 @@ onMounted(() => {
 
                 <button
                     type="button"
-                    class="rounded-lg border border-border-strong px-5 py-2.5 text-sm font-medium transition-colors hover:bg-surface"
+                    class="border-border-strong hover:bg-surface rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors"
                     @click="$emit('exit')"
                 >
                     Back to quiz
                 </button>
             </div>
 
-            <p class="pt-1 text-xs text-text-muted">
-                Every retry reshuffles the questions and options.
-            </p>
+            <p class="text-text-muted pt-1 text-xs">Every retry reshuffles the questions and options.</p>
         </div>
     </section>
 </template>

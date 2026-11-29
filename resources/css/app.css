@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* ============================================================================
    Design foundation — rebuilt 2026-11-29
@@ -63,12 +63,9 @@
        Every weight named here is loaded in app.blade.php. A weight the family
        does not ship gets synthesised by the browser, which distorts the face.  */
 
-    --font-sans:
-        'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 
-    --font-display:
-        'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
     /* ---- Type scale -------------------------------------------------------
        Unitless line-heights, so they scale with the font size. Tracking in

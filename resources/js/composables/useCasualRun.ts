@@ -1,14 +1,8 @@
-import { computed, ref } from 'vue';
-import type {
-    CasualAnswerEntry,
-    CasualVerdict,
-    PlayPhase,
-    ShuffledQuestion,
-    StartedCasualRun,
-} from '@/types/play';
 import { useCasualChecker } from '@/composables/useCasualChecker';
 import { useFocusGuard } from '@/composables/useFocusGuard';
 import { useRunTimer } from '@/composables/useRunTimer';
+import type { CasualAnswerEntry, CasualVerdict, PlayPhase, ShuffledQuestion, StartedCasualRun } from '@/types/play';
+import { computed, ref } from 'vue';
 
 /**
  * The casual state machine.
@@ -55,8 +49,7 @@ export function useCasualRun(quizUlid: string) {
 
     const question = computed<ShuffledQuestion | null>(() => questions.value[index.value] ?? null);
 
-    const csrf = (): string =>
-        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+    const csrf = (): string => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
     const post = async <T>(url: string, body: unknown): Promise<T> => {
         const response = await fetch(url, {
@@ -195,10 +188,7 @@ export function useCasualRun(quizUlid: string) {
 
             // Hashing happens here, during the countdown, so the first click
             // is never waiting on crypto.
-            const [prepared] = await Promise.all([
-                prepare(started.questions, started.run.salt),
-                runCountdown(),
-            ]);
+            const [prepared] = await Promise.all([prepare(started.questions, started.run.salt), runCountdown()]);
 
             questions.value = prepared;
 
