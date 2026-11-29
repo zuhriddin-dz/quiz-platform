@@ -38,5 +38,15 @@
         <env name="GOOGLE_CLIENT_ID" value="testing-client-id"/>
         <env name="GOOGLE_CLIENT_SECRET" value="testing-client-secret"/>
         <env name="GOOGLE_REDIRECT_URI" value="http://localhost/auth/google/callback"/>
+
+        <!--
+            R11 — the real key must never be in scope during a test run.
+
+            Laravel loads `.env` for the suite, so once a developer puts a
+            working OPENAI_API_KEY there, every test would see it. Pinned to a
+            dummy here so that a test which forgets to fake the HTTP layer
+            fails loudly instead of quietly making a paid API call.
+        -->
+        <env name="OPENAI_API_KEY" value="sk-testing-not-a-real-key"/>
     </php>
 </phpunit>

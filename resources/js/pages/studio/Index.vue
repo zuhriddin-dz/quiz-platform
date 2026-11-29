@@ -5,8 +5,8 @@
  * Every action is gated on the row's own `can` flags, which come straight from
  * QuizPolicy, so the UI never offers something the server would refuse.
  */
-import { ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
@@ -37,6 +37,12 @@ type StudioQuiz = {
 };
 
 defineProps<{ quizzes: StudioQuiz[] }>();
+
+/* R11.5 — the entry point only exists where the server can actually generate.
+ * Shared from HandleInertiaRequests; the route 404s regardless. */
+const aiEnabled = computed<boolean>(
+    () => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false,
+);
 
 /* The word carries the meaning; the tone only reinforces it. There is no
  * warning tone in the system, so `unpublished` reads as quiet rather than
@@ -104,12 +110,26 @@ const destroy = (quiz: StudioQuiz): void => {
                 <p class="mt-2 text-text-muted">Everything you have made, published or not.</p>
             </div>
 
-            <Link
-                href="/studio/quizzes/create"
-                class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-            >
-                New quiz
-            </Link>
+            <!-- Two ways in, one primary. Generating is the faster path but
+                 the less predictable one, so writing by hand keeps the accent
+                 and generating sits beside it as an alternative rather than
+                 as the default. -->
+            <div class="flex shrink-0 items-center gap-3">
+                <Link
+                    v-if="aiEnabled"
+                    href="/studio/quizzes/generate"
+                    class="rounded-lg border border-border-strong px-4 py-2 text-sm font-medium"
+                >
+                    Generate with AI
+                </Link>
+
+                <Link
+                    href="/studio/quizzes/create"
+                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
+                >
+                    New quiz
+                </Link>
+            </div>
         </header>
 
         <EmptyState
@@ -118,12 +138,22 @@ const destroy = (quiz: StudioQuiz): void => {
             body="A quiz is a single set of 5 to 15 questions, each with four options and one right answer."
         >
             <template #action>
-                <Link
-                    href="/studio/quizzes/create"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-                >
-                    Create your first quiz
-                </Link>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <Link
+                        href="/studio/quizzes/create"
+                        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
+                    >
+                        Create your first quiz
+                    </Link>
+
+                    <Link
+                        v-if="aiEnabled"
+                        href="/studio/quizzes/generate"
+                        class="rounded-lg border border-border-strong px-4 py-2 text-sm font-medium"
+                    >
+                        Generate one with AI
+                    </Link>
+                </div>
             </template>
         </EmptyState>
 

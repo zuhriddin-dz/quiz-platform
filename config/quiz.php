@@ -85,6 +85,18 @@ return [
     'rate_limits' => [
         'start_run_per_minute' => (int) env('QUIZ_LIMIT_START_RUN', 30),
         'vote_per_minute' => (int) env('QUIZ_LIMIT_VOTE', 30),
+
+        /*
+         * R11.4 — AI generation, per user, per HOUR rather than per minute.
+         *
+         * The unit is different because the cost is. Every other limit here
+         * protects the database from a loop; this one protects the OpenAI
+         * bill, and a bill is not something a per-minute window bounds
+         * usefully — 30 a minute is 43,000 a day. An hour is also the right
+         * scale for the behaviour: a creator who has generated twelve drafts
+         * in an hour has not been reviewing them.
+         */
+        'generate_per_hour' => (int) env('QUIZ_LIMIT_GENERATE', 12),
     ],
 
     /*

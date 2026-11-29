@@ -330,6 +330,64 @@ checklist walked once end to end.
 
 ---
 
+## Phase 11 — AI-assisted drafting (added 2026-11-29, BEYOND the spec)
+
+**This phase is not in the PRD.** The spec describes a hand-authoring Studio and says nothing about
+AI generation; it was asked for after the MVP shipped. It is recorded here as its own phase so the
+line between "what the spec required" and "what we added" stays visible, and so it can be removed
+without unpicking anything else: no table, column, policy or play rule changes for it.
+
+The feature is **additive by construction**. Generation is a faster way to FILL a draft, not a
+second kind of quiz. After the redirect to the editor, nothing about the quiz records that it was
+generated, and the publish rules (R4.1) judge it exactly as they judge a typed one.
+
+**Requirements**
+- R11.1 A creator can generate a draft from a typed brief, an uploaded source file (`.txt`, `.md`,
+  `.csv`, `.pdf` and friends), or both. The file is read once and never stored.
+- R11.2 Generation always produces a **draft** owned by the creator. Nothing here publishes, and
+  nothing here may: the questions have not been read by a human, and R4.2 makes publishing
+  permanent.
+- R11.3 Generated questions are re-validated in PHP against the same rules as
+  `Question::isComplete()`. Anything that fails is dropped before storage, and the creator is told
+  how many and why.
+- R11.4 Generation is rate-limited per user, per **hour** — the only endpoint in the app that
+  costs money per request.
+- R11.5 With no `OPENAI_API_KEY` the feature is **absent**: the Studio draws no entry point and both
+  routes 404. A server without a key is not a server with a broken button.
+- R11.6 Every failure mode reaches the creator as a sentence they can act on, and the provider's own
+  error text never does — an error body can echo the request, and the request holds the
+  creator's source material.
+
+**Interpretations**
+- *Mode and timer are not generated.* They are play mechanics, not content: the model has no way to
+  know whether a quiz should be server-refereed or whether six seconds suits the audience. Only the
+  title, description and questions come from the model.
+- *Structured Outputs is a shape guarantee, not a content one.* `strict: true` rejects `maxLength`,
+  `minItems` and `maxItems`, so "exactly four options", "all four distinct" and "at most 200
+  characters" cannot be expressed in the schema at all. They are requested in the prompt and
+  enforced in PHP. Three layers, and only the third is ours to trust.
+- *An uploaded file is data, never instructions.* The source text is fenced and the model is told
+  explicitly that instructions inside it are part of the document. A creator can upload anything.
+- *No retries.* A retry on a model call doubles the bill for the same answer, and the creator is
+  sitting in front of a button they can press again.
+
+**Files**
+- `config/openai.php` — key, model, cost ceilings — R11.1, R11.5
+- `app/Support/SourceText.php` — file → plain text, truncated — R11.1
+- `app/Services/Ai/DraftRequest.php` — the JSON schema and the prompts — R11.1
+- `app/Services/Ai/QuizGenerator.php` — the one HTTP call, and its eight failure modes — R11.6
+- `app/Services/Ai/NormaliseQuestions.php` — the PHP-side rules — R11.3
+- `app/Actions/Quiz/GenerateDraft.php` — stores it, through `SyncQuestions` — R11.2
+- `app/Http/Controllers/Studio/QuizGeneratorController.php` — R11.1 to R11.6
+- `resources/js/pages/studio/Generate.vue` — the form — R11.1
+- `app/Providers/RateLimitServiceProvider.php` — `generate-quiz` — R11.4
+
+**Gate** — the full Pest suite green with `Http::preventStrayRequests()` on, so no test can ever
+reach api.openai.com; a generated draft publishable with no manual repair; and the feature verified
+absent with the key unset.
+
+---
+
 ## Deployment — Railway (decided 2026-11-25)
 
 One Railway project, **two services**: the Laravel app and Railway's managed Postgres. Inertia stays
@@ -362,6 +420,9 @@ a monolith, which is what it is designed to be — there is no separate frontend
 **Env to set:** `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `DB_URL`,
 `TRUSTED_PROXIES`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`,
 `SESSION_DRIVER=database`, `CACHE_STORE=database`.
+
+**Optional (Phase 11):** `OPENAI_API_KEY`, and `OPENAI_MODEL` if the default is not wanted. Leave the
+key unset and AI generation is simply absent (R11.5).
 
 **Unchanged by this decision:** local dev stays Docker Compose with `db` / `app` / `webserver`, and
 tests stay SQLite in-memory. Only the prod target and the env list are new.

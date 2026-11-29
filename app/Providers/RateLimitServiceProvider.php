@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * R10.1 / §11 — the two named limiters.
+ * R10.1 / §11 — the spec's two named limiters, plus R11.4's.
  *
  * A provider of its own rather than lines in AppServiceProvider, so the
  * starter kit's own registrations are left alone.
@@ -24,6 +24,7 @@ final class RateLimitServiceProvider extends ServiceProvider
     {
         $this->limitStartingRuns();
         $this->limitVoting();
+        $this->limitGenerating();
     }
 
     /**
@@ -64,6 +65,37 @@ final class RateLimitServiceProvider extends ServiceProvider
             $perMinute = (int) config('quiz.rate_limits.vote_per_minute');
 
             return Limit::perMinute($perMinute)->by('vote:user:'.$request->user()?->id);
+        });
+    }
+
+    /**
+     * R11.4 — AI generation. The only endpoint in the app that costs money
+     * per request, so it is the only one limited per hour rather than per
+     * minute: a per-minute window that looks strict still allows tens of
+     * thousands of paid calls a day.
+     *
+     * Keyed on the signed-in user, so a shared office address cannot exhaust
+     * a colleague's allowance — the same reasoning that keeps the IP out of
+     * the signed-in branch of the run limiter above.
+     *
+     * The guest branch exists for one reason: `ThrottleRequests` sits in
+     * Laravel's default middleware priority list and therefore runs BEFORE
+     * `Authenticate`, so this closure sees unauthenticated requests even
+     * though the route is behind `auth`. Keyed on the user id alone, every
+     * guest in the world would share one bucket and could spend it on each
+     * other's redirect to the sign-in page. (The same ordering is why
+     * `GuestToken::fromRequest()` has to read the raw cookie.)
+     */
+    private function limitGenerating(): void
+    {
+        RateLimiter::for('generate-quiz', function (Request $request): Limit {
+            $perHour = (int) config('quiz.rate_limits.generate_per_hour');
+
+            $key = ($user = $request->user()) !== null
+                ? 'generate:user:'.$user->id
+                : 'generate:guest:'.$request->ip();
+
+            return Limit::perHour($perHour)->by($key);
         });
     }
 }

@@ -153,6 +153,30 @@ break.
 `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` are **not** needed — `DB_URL`
 supersedes them.
 
+### Optional: AI quiz generation (Phase 11)
+
+Leave these unset and the feature is **absent** — the Studio draws no Generate button and both
+routes 404 (R11.5). Nothing else changes.
+
+| Variable | Value | Why |
+|---|---|---|
+| `OPENAI_API_KEY` | your key from platform.openai.com | The one switch. A **secret**: set it in Railway's Variables, never in a committed `.env`. |
+| `OPENAI_MODEL` | `gpt-6-luna` (default) | Cheapest model with structured-output support, $0.10 / $0.50 per 1M tokens. Raise it only if the questions come back shallow. |
+| `OPENAI_REASONING_EFFORT` | `low` (default) | Try `medium` BEFORE paying for a bigger model — it is much cheaper than a tier jump. |
+| `OPENAI_MAX_SOURCE_CHARACTERS` | `24000` (default) | Cost ceiling. Source text is truncated to this before the request is built, so a 300-page PDF cannot become a large bill. |
+| `QUIZ_LIMIT_GENERATE` | `12` (default) | Generations per creator per **hour**. The only endpoint in the app that costs money per request. |
+
+Two things to know before turning it on:
+
+- **Billing is yours.** Every press of Generate is a paid API call on your OpenAI account. The
+  per-hour limit is the only thing between a curious user and your bill, so set
+  `QUIZ_LIMIT_GENERATE` to a number you would be happy to pay for every hour of the day.
+- **Nobody else can sign in yet** while the consent screen is in Testing mode (§9), so for now
+  the only account that can spend it is yours. Revisit the limit when you open sign-in up.
+
+After setting the key, redeploy — `start-container.sh` runs `config:cache` on boot, so a variable
+added without a redeploy is not picked up.
+
 ---
 
 ## 5. Domain
