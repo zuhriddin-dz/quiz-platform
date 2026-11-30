@@ -130,7 +130,7 @@ const destroy = (quiz: StudioQuiz): void => {
 <template>
     <Head title="Creator Studio" />
 
-    <main class="mx-auto max-w-4xl px-6 py-10">
+    <main>
         <header class="mb-8">
             <h1 class="font-display text-3xl leading-tight">Creator Studio</h1>
             <p class="text-text-muted mt-2">Start a quiz, or pick up one you already made.</p>
@@ -144,7 +144,7 @@ const destroy = (quiz: StudioQuiz): void => {
             you want; a composer sitting open on the page you land on is the
             thing itself.
         -->
-        <div class="mb-12 grid gap-5 lg:grid-cols-5">
+        <div class="mb-12 grid gap-6 lg:grid-cols-5">
             <QuizComposer v-if="generation.enabled" :generation="generation" class="lg:col-span-3" />
 
             <!-- Manual creation. Quieter on purpose, but never hidden: it is

@@ -107,7 +107,7 @@ const submit = (): void => {
 <template>
     <Head :title="`Editing ${quiz.title}`" />
 
-    <main class="mx-auto max-w-3xl px-6 py-10">
+    <main class="mx-auto max-w-3xl">
         <header class="mb-8 flex items-baseline justify-between gap-4">
             <h1 class="font-display text-3xl leading-tight">Edit draft</h1>
             <Link href="/studio" class="text-sm underline">Back to Studio</Link>

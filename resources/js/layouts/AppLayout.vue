@@ -46,6 +46,15 @@ const search = computed<string | null>(() => (page.props.filters as { q?: string
 
 const signedIn = computed<boolean>(() => page.props.auth?.user != null);
 
+/*
+ * "Recent plays" is a player's own history. On the Studio it is answering a
+ * question nobody is asking while authoring, and it costs the composer 208px
+ * of the width it actually needs — so creator pages get the full container.
+ */
+const isStudio = computed<boolean>(() => String(page.component ?? '').startsWith('studio/'));
+
+const showSidebar = computed<boolean>(() => signedIn.value && !isStudio.value);
+
 /* Shared by Inertia from config('app.name'), so the footer and the
  * legal pages always agree on what the site is called. */
 const appName = computed<string>(() => (page.props.app_name as string | undefined) ?? 'Quiz');
@@ -73,10 +82,10 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
         </div>
 
         <div class="mx-auto flex max-w-6xl gap-12 px-6 py-10">
-            <!-- Signed-in only. A guest has no recent plays, so for them this
-                 column would be empty — and an empty 208px gutter on the
-                 landing page is worse than no gutter. -->
-            <div v-if="signedIn" class="hidden lg:block">
+            <!-- Signed-in only, and never on the Studio. A guest has no
+                 recent plays, so for them this column would be empty — and an
+                 empty 208px gutter on the landing page is worse than none. -->
+            <div v-if="showSidebar" class="hidden lg:block">
                 <Sidebar />
             </div>
 

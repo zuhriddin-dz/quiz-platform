@@ -28,7 +28,7 @@ const submit = (): void => {
 <template>
     <Head title="New quiz" />
 
-    <main class="mx-auto max-w-xl px-6 py-10">
+    <main class="mx-auto max-w-xl">
         <h1 class="font-display text-3xl leading-tight">New quiz</h1>
 
         <p class="text-text-muted mt-2 mb-8 text-sm">
