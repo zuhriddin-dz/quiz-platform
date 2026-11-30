@@ -124,13 +124,19 @@ it('tells the studio whether generation is available', function () {
 
     $enabled = $this->actingAs($user)->get(route('studio.index'))->viewData('page')['props'];
 
-    expect($enabled['ai']['enabled'])->toBeTrue();
+    // The composer lives on this page now, so it needs the limits as well as
+    // the flag — a form offering more questions than the endpoint accepts is
+    // a bug the creator discovers by being refused.
+    expect($enabled['generation']['enabled'])->toBeTrue()
+        ->and($enabled['generation']['min_questions'])->toBe(5)
+        ->and($enabled['generation']['max_questions'])->toBe(15)
+        ->and($enabled['generation']['accepts'])->toContain('.txt', '.md');
 
     config(['openai.api_key' => '']);
 
     $disabled = $this->actingAs($user)->get(route('studio.index'))->viewData('page')['props'];
 
-    expect($disabled['ai']['enabled'])->toBeFalse();
+    expect($disabled['generation']['enabled'])->toBeFalse();
 });
 
 it('never reports generation as available to a guest', function () {
@@ -145,15 +151,10 @@ it('requires sign-in to generate', function () {
     $this->post(route('studio.quizzes.generate.store'), generatePayload())->assertRedirect();
 });
 
-it('renders the generate form', function () {
-    $props = $this->actingAs(User::factory()->create())
+it('sends the old generate URL to the studio, where the composer now lives', function () {
+    $this->actingAs(User::factory()->create())
         ->get(route('studio.quizzes.generate'))
-        ->assertOk()
-        ->viewData('page')['props'];
-
-    expect($props['limits']['min_questions'])->toBe(5)
-        ->and($props['limits']['max_questions'])->toBe(15)
-        ->and($props['accepts'])->toContain('.txt', '.md');
+        ->assertRedirect(route('studio.index'));
 });
 
 // ------------------------------------------------------------ R11.1, R11.2

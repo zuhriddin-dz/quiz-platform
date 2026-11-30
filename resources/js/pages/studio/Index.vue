@@ -7,9 +7,10 @@
  */
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
+import QuizComposer from '@/components/studio/QuizComposer.vue';
 import { useCopyLink } from '@/composables/useCopyLink';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 defineOptions({ layout: AppLayout });
@@ -36,11 +37,19 @@ type StudioQuiz = {
     publish_blockers: string[];
 };
 
-defineProps<{ quizzes: StudioQuiz[] }>();
-
-/* R11.5 — the entry point only exists where the server can actually generate.
- * Shared from HandleInertiaRequests; the route 404s regardless. */
-const aiEnabled = computed<boolean>(() => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false);
+defineProps<{
+    quizzes: StudioQuiz[];
+    generation: {
+        enabled: boolean;
+        default_questions: number;
+        min_questions: number;
+        max_questions: number;
+        max_prompt_characters: number;
+        max_upload_megabytes: number;
+        accepts: string[];
+        supports_pdf: boolean;
+    };
+}>();
 
 /* The word carries the meaning; the tone only reinforces it. There is no
  * warning tone in the system, so `unpublished` reads as quiet rather than
@@ -122,46 +131,41 @@ const destroy = (quiz: StudioQuiz): void => {
     <Head title="Creator Studio" />
 
     <main class="mx-auto max-w-4xl px-6 py-10">
-        <header class="mb-8 flex items-center justify-between gap-4">
-            <div>
-                <h1 class="font-display text-3xl leading-tight">Creator Studio</h1>
-                <p class="text-text-muted mt-2">Everything you have made, published or not.</p>
-            </div>
-
-            <!-- Two ways in, one primary. Generating is the faster path but
-                 the less predictable one, so writing by hand keeps the accent
-                 and generating sits beside it as an alternative rather than
-                 as the default. -->
-            <div class="flex shrink-0 items-center gap-3">
-                <Link v-if="aiEnabled" href="/studio/quizzes/generate" class="border-border-strong rounded-lg border px-4 py-2 text-sm font-medium">
-                    Generate with AI
-                </Link>
-
-                <Link href="/studio/quizzes/create" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium"> New quiz </Link>
-            </div>
+        <header class="mb-8">
+            <h1 class="font-display text-3xl leading-tight">Creator Studio</h1>
+            <p class="text-text-muted mt-2">Start a quiz, or pick up one you already made.</p>
         </header>
+
+        <!--
+            Two ways to start, side by side, with the AI one given the weight.
+
+            This used to be two buttons in the header and a separate page
+            behind one of them. A link is something you have to already know
+            you want; a composer sitting open on the page you land on is the
+            thing itself.
+        -->
+        <div class="mb-12 grid gap-5 lg:grid-cols-5">
+            <QuizComposer v-if="generation.enabled" :generation="generation" class="lg:col-span-3" />
+
+            <!-- Manual creation. Quieter on purpose, but never hidden: it is
+                 the only path when the AI is switched off, and the only one
+                 that gives a creator full control from the first keystroke. -->
+            <section class="card flex flex-col p-6 sm:p-8" :class="generation.enabled ? 'lg:col-span-2' : 'lg:col-span-5'">
+                <h2 class="font-display text-xl">Start from blank</h2>
+
+                <p class="text-text-muted mt-2 text-sm">Write the questions yourself. Five to fifteen, four options each, one right answer.</p>
+
+                <Link href="/studio/quizzes/create" class="btn btn-secondary mt-6 self-start px-5 py-2.5"> New quiz </Link>
+            </section>
+        </div>
+
+        <h2 v-if="quizzes.length > 0" class="label-eyebrow mb-3">Your quizzes</h2>
 
         <EmptyState
             v-if="quizzes.length === 0"
-            title="No quizzes yet"
-            body="A quiz is a single set of 5 to 15 questions, each with four options and one right answer."
-        >
-            <template #action>
-                <div class="flex flex-wrap items-center justify-center gap-3">
-                    <Link href="/studio/quizzes/create" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium">
-                        Create your first quiz
-                    </Link>
-
-                    <Link
-                        v-if="aiEnabled"
-                        href="/studio/quizzes/generate"
-                        class="border-border-strong rounded-lg border px-4 py-2 text-sm font-medium"
-                    >
-                        Generate one with AI
-                    </Link>
-                </div>
-            </template>
-        </EmptyState>
+            title="Nothing here yet"
+            body="Whatever you make — generated or written by hand — shows up in this list, published or not."
+        />
 
         <ul v-else class="border-border-subtle divide-y rounded-lg border">
             <li v-for="quiz in quizzes" :key="quiz.ulid" class="p-4">

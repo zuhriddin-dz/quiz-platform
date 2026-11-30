@@ -544,6 +544,78 @@
      * the same hairline border, which left nothing looking more important than
      * anything else.
      */
+    /*
+     * The AI surface.
+     *
+     * The Studio opens on an AI composer, and it has to read as the generated
+     * thing at a glance — otherwise it is just another textarea and nobody
+     * discovers the feature. So this is the one place in the system allowed a
+     * gradient.
+     *
+     * It is built ENTIRELY from existing tokens, which is what keeps it inside
+     * the measured system: the gradient is a BORDER drawn with
+     * `border-box`/`padding-box` layering, so no text ever sits on it. The
+     * surface under the text stays `--accent-surface`, whose pairs are already
+     * measured (heading 16.06:1, body 6.00:1).
+     *
+     * On the night scope the same two tokens repoint, so this needs no
+     * dark-mode variant.
+     */
+    .surface-ai {
+        position: relative;
+        border-radius: var(--radius-xl);
+        border: 1px solid transparent;
+        background:
+            linear-gradient(var(--accent-surface), var(--accent-surface)) padding-box,
+            linear-gradient(135deg, var(--accent) 0%, var(--border-subtle) 45%, var(--accent) 100%) border-box;
+    }
+
+    /*
+     * A slow sheen while a generation is in flight.
+     *
+     * Opt-IN: it only runs under `no-preference`, because a moving highlight
+     * is exactly the kind of decoration that costs someone a headache. The
+     * composer's own "Writing questions…" label carries the state when this
+     * does not run, so nothing is lost.
+     */
+    @media (prefers-reduced-motion: no-preference) {
+        .surface-ai-busy::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--accent) 12%, transparent) 50%, transparent 70%);
+            background-size: 220% 100%;
+            animation: ai-sheen 1.8s var(--ease-quick) infinite;
+        }
+
+        @keyframes ai-sheen {
+            from {
+                background-position: 160% 0;
+            }
+            to {
+                background-position: -60% 0;
+            }
+        }
+    }
+
+    /* The small "AI" marker, so the capability is named and not just implied. */
+    .badge-ai {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        border-radius: var(--radius-sm);
+        background-color: var(--accent);
+        color: var(--on-accent);
+        padding: 0.125rem 0.5rem;
+        font-size: var(--text-2xs);
+        line-height: var(--text-2xs--line-height);
+        letter-spacing: var(--text-2xs--letter-spacing);
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
     .card {
         border-radius: var(--radius-lg);
         border: 1px solid var(--border-subtle);

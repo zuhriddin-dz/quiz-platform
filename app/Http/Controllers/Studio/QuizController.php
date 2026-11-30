@@ -9,6 +9,8 @@ use App\Actions\Quiz\SyncQuestions;
 use App\Http\Requests\Studio\StoreQuizRequest;
 use App\Http\Requests\Studio\UpdateQuizRequest;
 use App\Models\Quiz;
+use App\Services\Ai\GenerationOptions;
+use App\Services\Ai\QuizGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,8 +29,11 @@ final class QuizController
     /**
      * R3.1 — my quizzes, with status and visibility.
      */
-    public function index(Request $request, CheckPublishable $checkPublishable): Response
-    {
+    public function index(
+        Request $request,
+        CheckPublishable $checkPublishable,
+        QuizGenerator $generator,
+    ): Response {
         $quizzes = $request->user()
             ->quizzes()
             // Eager-loaded rather than counted: the publish check reads the
@@ -71,6 +76,9 @@ final class QuizController
 
         return Inertia::render('studio/Index', [
             'quizzes' => $quizzes,
+            // The AI composer is the first thing on this page now, so its
+            // limits have to arrive with it rather than on a second request.
+            'generation' => GenerationOptions::forFrontend($generator),
         ]);
     }
 

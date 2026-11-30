@@ -10,8 +10,6 @@ use App\Http\Requests\Studio\GenerateQuizRequest;
 use App\Services\Ai\QuizGenerator;
 use App\Support\SourceText;
 use Illuminate\Http\RedirectResponse;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * R11 — generate a draft from a description, a file, or both.
@@ -35,36 +33,18 @@ final class QuizGeneratorController
     ) {}
 
     /**
-     * The generate form.
+     * The composer moved onto the Studio index, so this URL exists only to
+     * keep old links and bookmarks working.
+     *
+     * It still 404s without a key, rather than bouncing to a Studio that has
+     * no composer on it — that would be a redirect to a page which cannot do
+     * the thing the URL named.
      */
-    public function create(): Response
+    public function create(): RedirectResponse
     {
         $this->abortUnlessAvailable();
 
-        $generation = config('openai.generation');
-
-        return Inertia::render('studio/Generate', [
-            'limits' => [
-                'default_questions' => $generation['default_questions'],
-                'min_questions' => $generation['min_questions'],
-                'max_questions' => $generation['max_questions'],
-                'max_prompt_characters' => $generation['max_prompt_characters'],
-                'max_upload_megabytes' => (int) round($generation['max_upload_kilobytes'] / 1024),
-            ],
-            /*
-             * The accepted list is built from SourceText rather than written
-             * out here, so the file picker can never offer something the
-             * extractor would then refuse. PDF is reported separately because
-             * it depends on a composer package being installed (R11.5).
-             */
-            'accepts' => array_map(
-                static fn (string $extension): string => '.'.$extension,
-                SourceText::supportsPdf()
-                    ? SourceText::acceptedExtensions()
-                    : SourceText::TEXT_EXTENSIONS,
-            ),
-            'supports_pdf' => SourceText::supportsPdf(),
-        ]);
+        return redirect()->route('studio.index');
     }
 
     /**

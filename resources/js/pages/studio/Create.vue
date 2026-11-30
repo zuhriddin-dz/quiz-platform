@@ -10,7 +10,8 @@ import { computed } from 'vue';
 defineOptions({ layout: AppLayout });
 
 /* R11.5 — offered here too, because this is the page a creator is on at the
- * moment they realise they have a file and do not want to type 40 options. */
+ * moment they realise they have a file and do not want to type 40 options.
+ * It points at /studio, where the composer now lives. */
 const aiEnabled = computed<boolean>(() => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false);
 
 const form = useForm({
@@ -33,7 +34,7 @@ const submit = (): void => {
         <p class="text-text-muted mt-2 mb-8 text-sm">
             You will add the questions yourself in the next step.<span v-if="aiEnabled">
                 Or
-                <Link href="/studio/quizzes/generate" class="underline">generate them with AI</Link>
+                <Link href="/studio" class="underline">describe it to the AI instead</Link>
                 from a topic or a file.</span
             >
         </p>
