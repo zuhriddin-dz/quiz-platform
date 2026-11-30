@@ -396,21 +396,21 @@ it('records a guest best score in the grouped row', function () {
 
 // --------------------------------------------------------------- R9.4, R9.5
 
-it('labels a casual quiz self-reported', function () {
+it('labels every quiz self-reported', function () {
     $creator = User::factory()->create();
-    $casual = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
-    $strict = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
+    $quiz = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
 
-    $casualProps = $this->actingAs($creator)
-        ->get(route('studio.quizzes.stats', $casual))
+    $props = $this->actingAs($creator)
+        ->get(route('studio.quizzes.stats', $quiz))
         ->viewData('page')['props'];
 
-    $strictProps = $this->actingAs($creator)
-        ->get(route('studio.quizzes.stats', $strict))
-        ->viewData('page')['props'];
-
-    expect($casualProps['quiz']['is_self_reported'])->toBeTrue()
-        ->and($strictProps['quiz']['is_self_reported'])->toBeFalse();
+    /*
+     * R9.4 + R13.1 — unconditionally true. This used to contrast a casual
+     * quiz against a strict one; the one remaining engine times answers in
+     * the browser, so there is no longer a quiz whose results are not
+     * self-reported.
+     */
+    expect($props['quiz']['is_self_reported'])->toBeTrue();
 });
 
 it('keeps analytics fully available after unpublishing', function () {

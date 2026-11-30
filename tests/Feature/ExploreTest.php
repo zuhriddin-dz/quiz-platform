@@ -49,7 +49,6 @@ it('puts everything the card needs in the payload', function () {
     Quiz::factory()
         ->for($creator)
         ->published()
-        
         ->withQuestions(7)
         ->withStats(runs: 40)
         ->withUpvotes(13)

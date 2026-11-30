@@ -17,7 +17,6 @@ function casualQuiz(int $questions = 5, int $timer = 5): Quiz
 {
     return Quiz::factory()
         ->published()
-        
         ->withQuestions($questions)
         ->create(['seconds_per_question' => $timer]);
 }
@@ -380,7 +379,7 @@ it('lets a guest play and submit a casual run', function () {
 
 // --------------------------------------------------------- shared bookkeeping
 
-it('reuses the same end-of-run bookkeeping as strict mode', function () {
+it('runs the end-of-run bookkeeping on submit', function () {
     $quiz = casualQuiz(5);
     $player = User::factory()->create();
 
@@ -405,7 +404,7 @@ it('reuses the same end-of-run bookkeeping as strict mode', function () {
         ->and($quiz->max_score_sum)->toBe(100);
 });
 
-it('excludes the creator’s own casual run from the counters', function () {
+it('excludes the creator’s own run from the counters', function () {
     $creator = User::factory()->create();
     $quiz = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
 
@@ -414,14 +413,4 @@ it('excludes the creator’s own casual run from the counters', function () {
         ->postJson(route('runs.submit', QuizRun::sole()), ['answers' => honestLog($quiz)]);
 
     expect($quiz->fresh()->runs_count)->toBe(0);
-});
-
-// -------------------------------------------------------------------- R6.5
-
-it('keeps the run marked casual so analytics can label it self-reported', function () {
-    $quiz = casualQuiz(5);
-
-    $this->actingAs(User::factory()->create())->postJson(route('runs.store', $quiz));
-
-    expect(QuizRun::sole()->mode->isSelfReported())->toBeTrue();
 });

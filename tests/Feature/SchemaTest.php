@@ -69,7 +69,6 @@ it('casts enums and json columns on the way back out', function () {
     // the quiz is still a draft; adding one to a published quiz is refused by
     // design (R4.2).
     $quiz = Quiz::factory()
-        
         ->published()
         ->withSpecificQuestions(Question::factory()->withOptions(['a', 'b', 'c', 'd'], 2))
         ->create();

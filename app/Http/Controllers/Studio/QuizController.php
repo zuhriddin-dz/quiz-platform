@@ -150,5 +150,4 @@ final class QuizController
     {
         abort_unless(request()->user()->can('update', $quiz), 403);
     }
-
 }

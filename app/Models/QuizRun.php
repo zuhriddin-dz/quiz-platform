@@ -135,5 +135,4 @@ class QuizRun extends Model
     {
         return count($this->question_order);
     }
-
 }

@@ -20,7 +20,8 @@ import { computed, ref } from 'vue';
  */
 const COUNTDOWN_FROM = 3;
 
-/** Matches useStrictRun: long enough to read two words and a number. */
+/** Long enough to read two words and a number, and no longer: a question
+ *  lasts 2-10 seconds, so this pause is inside the game's own rhythm. */
 const FEEDBACK_MS = 1100;
 
 export function useCasualRun(quizUlid: string) {

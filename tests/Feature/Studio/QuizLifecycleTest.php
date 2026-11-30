@@ -121,7 +121,6 @@ it('duplicates a published quiz as a fresh draft', function () {
     $original = Quiz::factory()
         ->for($creator)
         ->published()
-        
         ->unlisted()
         ->withQuestions(5)
         ->withStats(runs: 30, averageFraction: 0.3)
@@ -136,7 +135,6 @@ it('duplicates a published quiz as a fresh draft', function () {
 
     // Content carries over.
     expect($copy->title)->toBe('Phrasal verbs')
-        ->and($copy->mode)->toBe($original->mode)
         ->and($copy->seconds_per_question)->toBe(8)
         ->and($copy->questions)->toHaveCount(5)
         ->and($copy->user_id)->toBe($creator->id);

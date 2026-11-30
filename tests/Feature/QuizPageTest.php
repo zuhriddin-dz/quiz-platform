@@ -28,7 +28,6 @@ it('shows the quiz details to a guest', function () {
     $quiz = Quiz::factory()
         ->for($creator)
         ->published()
-        
         ->withQuestions(6)
         ->withUpvotes(4)
         ->withStats(runs: 20)
