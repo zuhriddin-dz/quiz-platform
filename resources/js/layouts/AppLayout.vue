@@ -44,6 +44,8 @@ onBeforeUnmount(() => {
 
 const search = computed<string | null>(() => (page.props.filters as { q?: string | null } | undefined)?.q ?? null);
 
+const signedIn = computed<boolean>(() => page.props.auth?.user != null);
+
 const flash = computed(() => (page.props.flash ?? {}) as { status?: string | null; error?: string | null });
 </script>
 
@@ -67,7 +69,10 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
         </div>
 
         <div class="mx-auto flex max-w-6xl gap-12 px-6 py-10">
-            <div class="hidden lg:block">
+            <!-- Signed-in only. A guest has no recent plays, so for them this
+                 column would be empty — and an empty 208px gutter on the
+                 landing page is worse than no gutter. -->
+            <div v-if="signedIn" class="hidden lg:block">
                 <Sidebar />
             </div>
 

@@ -20,6 +20,7 @@ import Countdown from '@/components/play/Countdown.vue';
 import OptionGrid from '@/components/play/OptionGrid.vue';
 import RunResult from '@/components/play/RunResult.vue';
 import QuizCard from '@/components/QuizCard.vue';
+import SoundToggle from '@/components/SoundToggle.vue';
 import { useCasualRun } from '@/composables/useCasualRun';
 import { usePointerLayout } from '@/composables/usePointerLayout';
 import { useSound } from '@/composables/useSound';
@@ -244,14 +245,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
         <!-- Start (R7.3) -->
         <section class="mb-10">
-            <button
-                type="button"
-                :disabled="!quiz.is_playable"
-                class="bg-accent text-on-accent hover:bg-accent-hover w-full rounded-xl px-8 py-4 text-base font-medium transition-colors disabled:opacity-50 sm:w-auto sm:px-12"
-                @click="start"
-            >
-                Start
-            </button>
+            <div class="flex flex-wrap items-center gap-4">
+                <button
+                    type="button"
+                    :disabled="!quiz.is_playable"
+                    class="bg-accent text-on-accent hover:bg-accent-hover w-full rounded-xl px-8 py-4 text-base font-medium transition-colors disabled:opacity-50 sm:w-auto sm:px-12"
+                    @click="start"
+                >
+                    Start
+                </button>
+
+                <!-- R10.3 — the mute toggle lives HERE, not in the top bar.
+                     It still has to be reachable before a run begins, because
+                     reaching for it mid-question costs you the run — but it
+                     has no business on every catalogue and Studio page, which
+                     is the only place it was ever seen. -->
+                <SoundToggle v-if="quiz.is_playable" />
+            </div>
 
             <p v-if="!quiz.is_playable" class="text-text-muted mt-3 text-sm">This quiz has no questions yet.</p>
             <p v-else class="text-text-muted mt-3 text-xs">

@@ -2,10 +2,14 @@
 /**
  * R7.7 — the left sidebar.
  *
- * Signed-in: the 5 most recently attempted quizzes and a "Show all" link.
- * Guest: the "Sign in to track your progress" card (spec §3). Not an empty
- * recent list — a guest's runs ARE recorded against their cookie, but they
- * produce no history rows, and the card is the honest thing to show.
+ * Signed-in only: the 5 most recently attempted quizzes and a "Show all"
+ * link.
+ *
+ * Guests used to get a "Sign in to track your progress" card here. It was
+ * removed: it took a 208px column away from the catalogue on the one page a
+ * first-time visitor lands on, to repeat an invitation the top bar's Sign in
+ * button already makes. AppLayout now renders no sidebar at all for guests,
+ * so the content gets the width instead.
  */
 import { Link, usePage } from '@inertiajs/vue3';
 
@@ -59,21 +63,5 @@ const recent = () => (page.props.recent_plays ?? []) as RecentPlay[];
                 Show all
             </Link>
         </template>
-
-        <!-- Guests (§3) -->
-        <div v-else class="border-border-subtle bg-surface rounded-xl border p-5 shadow-[var(--shadow-card)]">
-            <!-- Weighted sans, NOT `.font-display`: this is a 208px-wide card
-                 heading, and the display face is only safe at 22px and up. -->
-            <p class="text-base leading-snug font-semibold">Sign in to track your progress</p>
-            <p class="text-text-muted mt-2 text-xs leading-relaxed">
-                Playing never needs an account. Signing in keeps your attempts and best results, and lets you upvote and create quizzes.
-            </p>
-            <a
-                href="/auth/google/redirect"
-                class="border-border-strong hover:bg-surface-soft mt-4 inline-block rounded-lg border px-3 py-1.5 text-xs font-medium"
-            >
-                Sign in with Google
-            </a>
-        </div>
     </aside>
 </template>

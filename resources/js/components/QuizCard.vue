@@ -47,9 +47,18 @@ defineProps<{
             <!-- R6.6 — the badge belongs on cards as well as the play screen. -->
             <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
 
-            <span>{{ quiz.question_count }} questions</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ quiz.seconds_per_question }}s each</span>
+            <!--
+                One group, not three flex children with a separator between
+                them. As separate children the row could wrap BETWEEN the
+                separator and the text after it, leaving a line ending in a
+                stranded "·" — which is exactly what it did at the card
+                width used on the catalogue.
+            -->
+            <span class="whitespace-nowrap">
+                {{ quiz.question_count }} questions
+                <span aria-hidden="true" class="px-0.5">·</span>
+                {{ quiz.seconds_per_question }}s each
+            </span>
 
             <span class="ms-auto flex items-center gap-3">
                 <span class="tabular-nums" :title="`${quiz.upvotes_count} upvotes`">

@@ -6,7 +6,6 @@
  * R7.8 — Creator Studio is a sign-in prompt for guests, not a hidden link:
  * they should be able to see that creating quizzes exists.
  */
-import SoundToggle from '@/components/SoundToggle.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -77,10 +76,6 @@ onBeforeUnmount(() => {
             </form>
 
             <nav class="flex shrink-0 items-center gap-4 text-sm">
-                <!-- R10.3 — set it before a run; reaching for it mid-question
-                     would cost you the run. -->
-                <SoundToggle />
-
                 <template v-if="user()">
                     <Link href="/studio" class="hover:text-accent-text hidden font-medium sm:block"> Creator Studio </Link>
 
