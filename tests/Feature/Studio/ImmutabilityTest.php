@@ -67,13 +67,13 @@ it('still allows the counters to move on a published quiz', function () {
     $quiz = Quiz::factory()->published()->create();
 
     $quiz->increment('runs_count');
-    $quiz->increment('passes_count');
-    $quiz->increment('reached_sum', 4);
+    $quiz->increment('max_score_sum', 20);
+    $quiz->increment('score_sum', 4);
     $quiz->increment('upvotes_count');
 
     expect($quiz->fresh()->runs_count)->toBe(1)
-        ->and($quiz->fresh()->passes_count)->toBe(1)
-        ->and($quiz->fresh()->reached_sum)->toBe(4)
+        ->and($quiz->fresh()->max_score_sum)->toBe(20)
+        ->and($quiz->fresh()->score_sum)->toBe(4)
         ->and($quiz->fresh()->upvotes_count)->toBe(1);
 });
 

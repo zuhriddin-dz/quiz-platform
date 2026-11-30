@@ -69,8 +69,14 @@ final class SuggestedQuizzes
     }
 
     /**
-     * R8.3 — published, listed, not this quiz, and not already passed by the
+     * R8.3 — published, listed, not this quiz, and not already ACED by the
      * viewer.
+     *
+     * R12.4 removed passing, so "already passed" became "already scored full
+     * marks": the point of the rule is not to keep suggesting something the
+     * player has finished with, and a perfect score is what finishing with it
+     * now means. A player who has merely done well still gets it suggested,
+     * which is right — they have something left to beat.
      *
      * @return Collection<int, Quiz>
      */
@@ -81,7 +87,7 @@ final class SuggestedQuizzes
             ->where('is_listed', true)
             ->whereKeyNot($current->getKey())
             ->when($viewer !== null, function ($query) use ($viewer): void {
-                // "that the viewer has not passed" — an anti-join, not a
+                // "that the viewer has not aced" — an anti-join, not a
                 // post-filter, so a prolific player's own history does not
                 // quietly shrink the candidate set below the limit.
                 $query->whereNotExists(function ($sub) use ($viewer): void {
@@ -89,7 +95,10 @@ final class SuggestedQuizzes
                         ->from('quiz_user_stats')
                         ->whereColumn('quiz_user_stats.quiz_id', 'quizzes.id')
                         ->where('quiz_user_stats.user_id', $viewer->id)
-                        ->where('quiz_user_stats.passed', true);
+                        ->whereColumn('quiz_user_stats.best_score', '>=', 'quiz_user_stats.max_score')
+                        // A row whose max is 0 has never recorded a finished
+                        // run, and 0 >= 0 would exclude it by accident.
+                        ->where('quiz_user_stats.max_score', '>', 0);
                 });
             })
             ->with('creator')
@@ -107,7 +116,7 @@ final class SuggestedQuizzes
      * R8.4 — the score.
      *
      *   score = w_author * (same creator ? 1 : 0)
-     *         + w_stats  * (1 - |pass_rate_a - pass_rate_b|)
+     *         + w_stats  * (1 - |avg_score_a - avg_score_b|)
      *         + w_votes  * log10(1 + upvotes_count)
      *
      * @param  array{author: float, stats: float, votes: float}  $weights
@@ -118,12 +127,20 @@ final class SuggestedQuizzes
 
         /*
          * R8.5 — if EITHER quiz has fewer than 10 counted runs there is no
-         * meaningful pass rate to compare, so the term is neutral. Note it is
-         * the TERM that becomes 0.5, not the pass rate: a quiz with no plays
-         * is not assumed to be 50% passable.
+         * meaningful average to compare, so the term is neutral. Note it is
+         * the TERM that becomes 0.5, not the average: a quiz with no plays is
+         * not assumed to sit at 50%.
+         *
+         * R12.5 — this compares AVERAGE SCORE where it used to compare pass
+         * rate. Both are fractions in 0..1 answering the same question —
+         * "how well do people do on this?" — which is why the configured
+         * weights carried over untouched. Average score is the better signal
+         * of the two: a pass rate collapsed every imperfect run into one
+         * bucket, so a quiz nobody could finish and a quiz everyone nearly
+         * finished both scored 0.
          */
         $stats = ($current->hasEnoughRuns() && $candidate->hasEnoughRuns())
-            ? 1.0 - abs($current->passRate() - $candidate->passRate())
+            ? 1.0 - abs($current->averageScoreFraction() - $candidate->averageScoreFraction())
             : $neutral;
 
         // log10(1 + x) so zero upvotes contributes zero rather than -INF.

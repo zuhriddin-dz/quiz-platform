@@ -16,8 +16,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 type RecentPlay = {
     ulid: string;
     title: string;
-    best_reached: number;
-    passed: boolean;
+    best_score: number;
     is_playable: boolean;
 };
 
@@ -42,9 +41,7 @@ const recent = () => (page.props.recent_plays ?? []) as RecentPlay[];
                         class="hover:bg-surface-soft -mx-2 flex items-baseline gap-2 rounded-lg px-2 py-1.5"
                     >
                         <span class="min-w-0 flex-1 truncate">{{ play.title }}</span>
-                        <span class="shrink-0 text-xs tabular-nums" :class="play.passed ? 'text-success-text' : 'text-text-muted'">
-                            {{ play.passed ? 'passed' : play.best_reached }}
-                        </span>
+                        <span class="text-text-muted shrink-0 text-xs tabular-nums">{{ play.best_score }}</span>
                     </Link>
 
                     <!-- Unpublished: still in history, no longer openable. -->

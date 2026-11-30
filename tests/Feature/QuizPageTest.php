@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Run\FinishRun;
-use App\Enums\FailureReason;
 use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\QuizUserStat;
@@ -32,7 +31,7 @@ it('shows the quiz details to a guest', function () {
         ->strict()
         ->withQuestions(6)
         ->withUpvotes(4)
-        ->withStats(runs: 20, passes: 5)
+        ->withStats(runs: 20)
         ->create(['title' => 'Phrasal verbs', 'description' => 'The awkward ones.', 'seconds_per_question' => 7]);
 
     $props = quizPageProps($quiz);
@@ -67,55 +66,56 @@ it('sends no questions or answers to the page', function () {
 // -------------------------------------------------------------------- R7.4
 
 it('hides public stats below ten counted runs', function () {
-    $quiz = Quiz::factory()->published()->withQuestions(5)->withStats(runs: 9, passes: 4)->create();
+    $quiz = Quiz::factory()->published()->withQuestions(5)->withStats(runs: 9)->create();
 
     $stats = quizPageProps($quiz)['stats'];
 
     expect($stats['has_enough_runs'])->toBeFalse()
-        ->and($stats['pass_rate'])->toBeNull()
-        ->and($stats['average_reached'])->toBeNull()
+        ->and($stats['average_score'])->toBeNull()
+        ->and($stats['average_score_fraction'])->toBeNull()
         ->and($stats['minimum_runs'])->toBe(10);
 });
 
 it('shows public stats from ten counted runs', function () {
+    // 20 runs averaging 40% of a 100-point quiz.
     $quiz = Quiz::factory()->published()->withQuestions(5)
-        ->withStats(runs: 20, passes: 5, reachedSum: 48)
+        ->withStats(runs: 20, averageFraction: 0.40, maxScorePerRun: 100)
         ->create();
 
     $stats = quizPageProps($quiz)['stats'];
 
     expect($stats['has_enough_runs'])->toBeTrue()
-        ->and($stats['pass_rate'])->toBe(0.25)
-        ->and($stats['average_reached'])->toBe(2.4);
+        ->and($stats['average_score_fraction'])->toBe(0.40)
+        ->and($stats['average_score'])->toBe(40.0)
+        ->and($stats['max_score'])->toBe(100);
 });
 
 it('excludes the creator’s own runs from public stats', function () {
     $creator = User::factory()->create();
     $quiz = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
 
-    // Ten real plays, then ten by the creator.
+    // Ten real plays scoring 40, then ten by the creator scoring 100.
     foreach (range(1, 10) as $ignored) {
         $run = QuizRun::factory()->for($quiz)->forUser(User::factory()->create())->create();
-        $run->reached = 2;
-        app(FinishRun::class)->fail($run, FailureReason::WrongAnswer);
+        app(FinishRun::class)->complete($run, 40, 100, 2);
     }
 
     foreach (range(1, 10) as $ignored) {
         $run = QuizRun::factory()->for($quiz)->forUser($creator)->create();
-        $run->reached = 5;
-        app(FinishRun::class)->pass($run);
+        app(FinishRun::class)->complete($run, 100, 100, 5);
     }
 
     $stats = quizPageProps($quiz->fresh())['stats'];
 
-    // Only the ten non-creator runs count, none of which passed.
+    // Only the ten non-creator runs count. If the creator's perfect runs
+    // leaked in, the average would be 70 rather than 40.
     expect($stats['runs_count'])->toBe(10)
-        ->and($stats['pass_rate'])->toBe(0.0)
-        ->and($stats['average_reached'])->toBe(2.0);
+        ->and($stats['average_score'])->toBe(40.0)
+        ->and($stats['average_score_fraction'])->toBe(0.40);
 });
 
 it('never sends a difficulty label', function () {
-    $quiz = Quiz::factory()->published()->withQuestions(5)->withStats(runs: 30, passes: 3)->create();
+    $quiz = Quiz::factory()->published()->withQuestions(5)->withStats(runs: 30)->create();
 
     expect(quizPageProps($quiz)['stats'])->not->toHaveKey('difficulty');
 });
@@ -134,18 +134,16 @@ it('sends no personal stats to a user who has not played', function () {
     expect(quizPageProps($quiz, User::factory()->create())['your_stats'])->toBeNull();
 });
 
-it('sends attempts, best and passed to a user who has played', function () {
+it('sends attempts and best score to a user who has played', function () {
     $quiz = Quiz::factory()->published()->withQuestions(5)->create();
     $player = User::factory()->create();
 
-    QuizUserStat::factory()->for($player)->for($quiz)->passed(4)->create(['attempts' => 6]);
+    QuizUserStat::factory()->for($player)->for($quiz)->scored(72)->create(['attempts' => 6]);
 
     $yours = quizPageProps($quiz, $player)['your_stats'];
 
     expect($yours['attempts'])->toBe(6)
-        ->and($yours['best_reached'])->toBe(4)
-        ->and($yours['passed'])->toBeTrue()
-        ->and($yours['first_passed_at'])->not->toBeNull();
+        ->and($yours['best_score'])->toBe(72);
 });
 
 // ------------------------------------------------------------- vote affordance

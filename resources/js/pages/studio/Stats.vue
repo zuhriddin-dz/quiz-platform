@@ -28,9 +28,7 @@ type PlayerRow = {
     name: string;
     avatar_url: string | null;
     attempts: number;
-    best_reached: number;
-    passed: boolean;
-    first_passed_at: string | null;
+    best_score: number;
     last_played_at: string;
 };
 
@@ -48,11 +46,13 @@ const props = defineProps<{
     analytics: {
         totals: {
             runs: number;
-            passes: number;
             unique_players: number;
             unique_users: number;
             unique_guests: number;
-            pass_rate: number | null;
+            best_score: number;
+            average_score: number | null;
+            average_score_fraction: number | null;
+            max_score: number | null;
         };
         questions: QuestionRow[];
         players: PlayerRow[];
@@ -60,9 +60,8 @@ const props = defineProps<{
             name: string;
             players: number;
             attempts: number;
-            best_reached: number;
-            passes: number;
-            first_passed_at: string | null;
+            best_score: number;
+            last_played_at: string;
         } | null;
     };
 }>();
@@ -130,11 +129,14 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 </div>
 
                 <div class="border-border-subtle rounded-lg border p-4">
-                    <dt class="text-text-muted text-xs">Pass rate</dt>
+                    <dt class="text-text-muted text-xs">Average score</dt>
                     <dd class="mt-1 text-2xl font-semibold tabular-nums">
-                        {{ percent(analytics.totals.pass_rate) }}
+                        {{ analytics.totals.average_score === null ? '—' : Math.round(analytics.totals.average_score) }}
+                        <span v-if="analytics.totals.max_score" class="text-text-muted text-base">/ {{ analytics.totals.max_score }}</span>
                     </dd>
-                    <dd class="text-text-muted mt-1 text-xs">{{ analytics.totals.passes }} of {{ analytics.totals.runs }}</dd>
+                    <dd class="text-text-muted mt-1 text-xs tabular-nums">
+                        {{ percent(analytics.totals.average_score_fraction) }} · best {{ analytics.totals.best_score }}
+                    </dd>
                 </div>
             </dl>
         </section>
@@ -228,8 +230,8 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                         <tr>
                             <th scope="col" class="px-4 py-2 text-left font-medium">Player</th>
                             <th scope="col" class="px-4 py-2 text-right font-medium">Attempts</th>
-                            <th scope="col" class="px-4 py-2 text-right font-medium">Best</th>
-                            <th scope="col" class="px-4 py-2 text-left font-medium">First passed</th>
+                            <th scope="col" class="px-4 py-2 text-right font-medium">Best score</th>
+                            <th scope="col" class="px-4 py-2 text-left font-medium">Last played</th>
                         </tr>
                     </thead>
 
@@ -240,17 +242,11 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                                     <img v-if="player.avatar_url" :src="player.avatar_url" :alt="player.name" class="size-6 rounded-full" />
                                     <span v-else class="bg-surface-sunken size-6 rounded-full" />
                                     <span>{{ player.name }}</span>
-                                    <span
-                                        v-if="player.passed"
-                                        class="border-border-subtle text-2xs text-success-text inline-flex items-center rounded-md border px-2 py-0.5 font-semibold tracking-wide uppercase"
-                                    >
-                                        Passed
-                                    </span>
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">{{ player.attempts }}</td>
-                            <td class="px-4 py-2 text-right tabular-nums">{{ player.best_reached }}/{{ questionCount }}</td>
-                            <td class="px-4 py-2">{{ player.first_passed_at ?? '—' }}</td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ player.best_score }}</td>
+                            <td class="px-4 py-2">{{ player.last_played_at }}</td>
                         </tr>
 
                         <!-- R9.3 — one row for every guest, together. -->
@@ -258,15 +254,14 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                             <td class="px-4 py-2">
                                 <span class="font-medium">Guests</span>
                                 <span class="text-text-muted ml-2 text-xs">
-                                    {{ analytics.guests.players }} player{{ analytics.guests.players === 1 ? '' : 's'
-                                    }}<span v-if="analytics.guests.passes > 0"> , {{ analytics.guests.passes }} passed</span>
+                                    {{ analytics.guests.players }} player{{ analytics.guests.players === 1 ? '' : 's' }}
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
                                 {{ analytics.guests.attempts }}
                             </td>
-                            <td class="px-4 py-2 text-right tabular-nums">{{ analytics.guests.best_reached }}/{{ questionCount }}</td>
-                            <td class="px-4 py-2">{{ analytics.guests.first_passed_at ?? '—' }}</td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ analytics.guests.best_score }}</td>
+                            <td class="px-4 py-2">{{ analytics.guests.last_played_at ?? '—' }}</td>
                         </tr>
                     </tbody>
                 </table>

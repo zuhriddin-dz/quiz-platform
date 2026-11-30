@@ -388,6 +388,39 @@ absent with the key unset.
 
 ---
 
+## Phase 12 — Scored runs, played to the end (decided 2026-11-30, REPLACES a spec rule)
+
+Unlike Phase 11, which was additive, this one **overrides the PRD**. The spec's
+model is sudden death: one wrong answer ends the run, and the number that matters is how far you
+*reached*. In play that is a bad experience — a player who slips on question 2 of 10 is ejected
+having seen a fifth of the quiz.
+
+Runs now play to the end and are scored, and there is no passing at all. Full design, including the
+schema table and what deliberately did **not** change, in `docs/phase-12.md`.
+
+**Requirements**
+- R12.1 A run plays to the end. A wrong answer, a timeout or a lost tab scores zero for that
+  question and moves on. Nothing ends a run early except finishing or abandoning it.
+- R12.2 `points = round(MAX × (BASE + (1 − BASE) × remaining))`, MAX 20 and BASE 0.70 by
+  config. Instant 20, buzzer 14, wrong 0.
+- R12.3 Each answer is scored out loud between questions — "Correct +18".
+- R12.4 No passing anywhere. `passed`, `first_passed_at`, `best_reached`, `passes_count` and
+  `reached_sum` are gone, and pass rate leaves the quiz page, Studio analytics, My plays and the
+  sidebar. A player's record is their best score.
+- R12.5 R8.4's stats term becomes average-score similarity instead of pass-rate similarity. Same
+  weights, same neutral value below 10 runs, same per-creator cap.
+- R12.6 A creator can copy a published quiz's public link from the Studio.
+
+**Unchanged, and worth stating:** strict mode is still server-authoritative with the same grace,
+casual is still client-checked and re-verified on submit, leaving the tab still costs the whole
+question, and published quizzes are still permanently immutable.
+
+**Gate** — the suite green again (11 test files reference `reached` or `passed`), a run playable
+end to end in both modes, and the score the browser shows during a run equal to the score the server
+stores at the end.
+
+---
+
 ## Deployment — Railway (decided 2026-11-25)
 
 One Railway project, **two services**: the Laravel app and Railway's managed Postgres. Inertia stays

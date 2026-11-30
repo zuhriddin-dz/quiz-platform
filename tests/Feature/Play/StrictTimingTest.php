@@ -62,7 +62,8 @@ it('accepts a correct answer well inside the timer', function () {
     $response->assertOk()->assertJsonPath('verdict', 'correct');
 
     expect($run->fresh()->status)->toBe(RunStatus::InProgress)
-        ->and($run->fresh()->reached)->toBe(1);
+        // R12.1 — the run continues; what a late answer costs is its points.
+        ->and($run->fresh()->correct_count)->toBe(1);
 });
 
 it('accepts a correct answer that is past the timer but inside grace', function () {
@@ -94,9 +95,9 @@ it('counts a correct answer just beyond grace as a timeout', function () {
 
     $run->refresh();
 
-    expect($run->status)->toBe(RunStatus::Failed)
+    expect($run->status)->toBe(RunStatus::Completed)
         ->and($run->failure_reason)->toBe(FailureReason::Timeout)
-        ->and($run->reached)->toBe(0);
+        ->and($run->correct_count)->toBe(0);
 });
 
 it('counts a late answer as a timeout whatever was clicked', function () {

@@ -19,8 +19,15 @@ export type PlayQuestion = {
     options: string[];
 };
 
+/** R12.2 — the scoring constants, sent with every run from config/quiz.php. */
+export type ScoringRules = {
+    points_per_question: number;
+    correct_base_fraction: number;
+    max_score: number;
+};
+
 export type StartedRun = {
-    run: {
+    run: ScoringRules & {
         id: string;
         mode: 'strict' | 'casual';
         question_count: number;
@@ -32,34 +39,46 @@ export type StartedRun = {
 /** Stats echoed back at the end of a run; null for guests. */
 export type RunStats = {
     attempt: number | null;
-    best_reached: number | null;
-    passed: boolean | null;
+    best_score: number | null;
+    /** Whether this run beat the player's previous best. Always false for a guest. */
+    is_best: boolean;
 };
 
-export type CorrectVerdict = {
-    verdict: 'correct';
-    reached: number;
+/** What one answer earned, shown between questions (R12.3). */
+export type AnswerOutcome = {
+    correct: boolean;
+    points: number;
+    failure_reason: FailureReason | null;
+    /** Which option the player clicked, so it can be marked. Null for a
+     *  timeout or a focus loss, where nothing was clicked. */
+    chosen_displayed_index: number | null;
+};
+
+/**
+ * R12.1 — a run no longer ends on a wrong answer, so there are exactly two
+ * things an answer can produce: another question, or the end of the run.
+ *
+ * The old `correct` / `passed` / `failed` trio encoded sudden death, where the
+ * verdict for ONE answer was also the verdict for the whole run.
+ */
+export type NextVerdict = AnswerOutcome & {
+    verdict: 'next';
+    score: number;
+    max_score: number;
     question_count: number;
     question: PlayQuestion;
 };
 
-export type PassedVerdict = RunStats & {
-    verdict: 'passed';
-    reached: number;
-    question_count: number;
-};
+export type FinishedVerdict = AnswerOutcome &
+    RunStats & {
+        verdict: 'finished';
+        score: number;
+        max_score: number;
+        correct_count: number;
+        question_count: number;
+    };
 
-export type FailedVerdict = RunStats & {
-    verdict: 'failed';
-    failure_reason: FailureReason;
-    /** Which option the player clicked, so it can be highlighted. Null for a
-     *  timeout or a focus loss, where nothing was clicked. */
-    chosen_displayed_index: number | null;
-    reached: number;
-    question_count: number;
-};
-
-export type AnswerVerdict = CorrectVerdict | PassedVerdict | FailedVerdict;
+export type AnswerVerdict = NextVerdict | FinishedVerdict;
 
 /* ------------------------------------------------------------------ casual */
 
@@ -82,7 +101,7 @@ export type CasualQuestion = {
 };
 
 export type StartedCasualRun = {
-    run: {
+    run: ScoringRules & {
         id: string;
         mode: 'casual';
         question_count: number;
@@ -102,9 +121,10 @@ export type CasualAnswerEntry = {
 };
 
 export type CasualVerdict = RunStats & {
-    verdict: 'passed' | 'failed';
-    failure_reason: FailureReason | null;
-    reached: number;
+    verdict: 'finished';
+    score: number;
+    max_score: number;
+    correct_count: number;
     question_count: number;
 };
 
@@ -125,8 +145,11 @@ export type PlayPhase =
     | 'idle'
     | 'countdown'
     | 'question'
-    /** R5.8 — the network round trip. The timer is paused and focus loss is
-     *  not fatal during this. */
+    /** R5.8 — the network round trip. The timer is paused and focus loss does
+     *  not cost the question during this. */
     | 'checking'
-    | 'passed'
-    | 'failed';
+    /** R12.3 — "Correct +18", held briefly before the next question. This is
+     *  the phase sudden death never needed: there was nothing after a wrong
+     *  answer, so feedback and the end of the run were the same screen. */
+    | 'feedback'
+    | 'finished';

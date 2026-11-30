@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Enums\FailureReason;
 use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\QuizUserStat;
@@ -51,7 +50,7 @@ class DatabaseSeeder extends Seeder
                 ->published()
                 ->strict()
                 ->withQuestions(6)
-                ->withStats(runs: 24, passes: 7)
+                ->withStats(runs: 24, averageFraction: 0.29)
                 ->withUpvotes(random_int(0, 40))
                 ->create();
 
@@ -75,7 +74,7 @@ class DatabaseSeeder extends Seeder
                 ->for($creator)
                 ->unpublished()
                 ->withQuestions(5)
-                ->withStats(runs: 11, passes: 2)
+                ->withStats(runs: 11, averageFraction: 0.18)
                 ->create();
 
             $this->addPlayHistory($listed, $players);
@@ -90,30 +89,32 @@ class DatabaseSeeder extends Seeder
      */
     private function addPlayHistory(Quiz $quiz, iterable $players): void
     {
-        foreach ($players as $player) {
-            $passed = random_int(0, 4) === 0;
+        $maxScore = $quiz->questions()->count() * 20;
 
-            if ($passed) {
-                QuizRun::factory()->for($quiz)->forUser($player)->passed(6)->create();
-            } else {
-                QuizRun::factory()
-                    ->for($quiz)
-                    ->forUser($player)
-                    ->failed(
-                        FailureReason::from(['wrong_answer', 'timeout', 'focus_lost'][random_int(0, 2)]),
-                        random_int(0, 5),
-                    )
-                    ->create();
-            }
+        foreach ($players as $player) {
+            // R12.1 — everyone finishes; what varies is the score. A spread
+            // rather than a coin flip, so the seeded analytics have a
+            // distribution to show rather than two clusters.
+            $score = random_int(0, $maxScore);
+
+            QuizRun::factory()
+                ->for($quiz)
+                ->forUser($player)
+                ->completed($score, $maxScore)
+                ->create();
 
             QuizUserStat::factory()
                 ->for($player)
                 ->for($quiz)
-                ->when($passed, fn ($factory) => $factory->passed(6))
+                ->scored($score, $maxScore)
                 ->create();
 
             // Guests play too, and leave no stats row behind.
-            QuizRun::factory()->for($quiz)->forGuest()->failed()->create();
+            QuizRun::factory()
+                ->for($quiz)
+                ->forGuest()
+                ->completed(random_int(0, $maxScore), $maxScore)
+                ->create();
 
             QuizVote::factory()->for($player)->for($quiz)->create();
         }

@@ -51,7 +51,7 @@ it('puts everything the card needs in the payload', function () {
         ->published()
         ->casual()
         ->withQuestions(7)
-        ->withStats(runs: 40, passes: 10)
+        ->withStats(runs: 40)
         ->withUpvotes(13)
         ->create(['title' => 'Phrasal verbs', 'seconds_per_question' => 8]);
 
@@ -81,13 +81,13 @@ it('never leaks the creator’s email onto a card', function () {
 });
 
 it('shows no pass rate or difficulty label on a card', function () {
-    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 50, passes: 25)->create();
+    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 50)->create();
 
     $card = exploreCards()[0];
 
-    expect($card)->not->toHaveKey('pass_rate')
+    expect($card)->not->toHaveKey('average_score')
         ->not->toHaveKey('difficulty')
-        ->not->toHaveKey('average_reached');
+        ->not->toHaveKey('average_score_fraction');
 });
 
 // --------------------------------------------------------------- R7.1 sorts
@@ -101,8 +101,8 @@ it('sorts by upvotes by default', function () {
 });
 
 it('sorts by plays', function () {
-    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 2, passes: 0)->create(['title' => 'Few']);
-    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 90, passes: 0)->create(['title' => 'Many']);
+    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 2)->create(['title' => 'Few']);
+    Quiz::factory()->published()->withQuestions(5)->withStats(runs: 90)->create(['title' => 'Many']);
 
     expect(collect(exploreCards(['sort' => 'played']))->pluck('title')->all())
         ->toBe(['Many', 'Few']);

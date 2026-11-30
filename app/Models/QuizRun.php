@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\FailureReason;
 use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use Database\Factories\QuizRunFactory;
@@ -30,8 +29,9 @@ use LogicException;
  * @property int $current_index
  * @property Carbon|null $current_issued_at
  * @property RunStatus $status
- * @property FailureReason|null $failure_reason
- * @property int $reached
+ * @property int $score
+ * @property int $max_score
+ * @property int $correct_count
  * @property Carbon $started_at
  * @property Carbon|null $finished_at
  */
@@ -57,8 +57,9 @@ class QuizRun extends Model
         'current_index',
         'current_issued_at',
         'status',
-        'failure_reason',
-        'reached',
+        'score',
+        'max_score',
+        'correct_count',
         'started_at',
         'finished_at',
     ];
@@ -68,11 +69,12 @@ class QuizRun extends Model
         return [
             'mode' => QuizMode::class,
             'status' => RunStatus::class,
-            'failure_reason' => FailureReason::class,
             'question_order' => 'array',
             'option_orders' => 'array',
             'current_index' => 'integer',
-            'reached' => 'integer',
+            'score' => 'integer',
+            'max_score' => 'integer',
+            'correct_count' => 'integer',
             // Millisecond precision: the timeout decision subtracts this from
             // the request's arrival time (R5.3).
             'current_issued_at' => 'datetime:Y-m-d H:i:s.v',

@@ -7,6 +7,7 @@
  */
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
+import { useCopyLink } from '@/composables/useCopyLink';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -52,6 +53,12 @@ const statusTone = (status: StudioQuiz['status']): 'success' | 'neutral' | 'quie
  * R4.3 — Listed or Unlisted is chosen again on EVERY publish, including
  * republishing an unpublished quiz, so the dialog has no remembered default.
  */
+/*
+ * Sharing. Only published quizzes get this: a draft's link 404s for everyone
+ * but its creator, so offering "Copy link" on one would hand out a dead URL.
+ */
+const { copied, failed, copy } = useCopyLink();
+
 const publishing = ref<StudioQuiz | null>(null);
 
 const publishForm = useForm<{ is_listed: boolean | null }>({ is_listed: null });
@@ -179,7 +186,7 @@ const destroy = (quiz: StudioQuiz): void => {
                         </p>
                     </div>
 
-                    <div class="flex shrink-0 flex-wrap items-center justify-end gap-3 text-sm">
+                    <div class="flex shrink-0 flex-wrap items-center justify-end gap-3 text-sm" aria-live="polite">
                         <Link v-if="quiz.can.update" :href="`/studio/quizzes/${quiz.ulid}/edit`" class="font-medium underline"> Edit </Link>
 
                         <button
@@ -195,6 +202,28 @@ const destroy = (quiz: StudioQuiz): void => {
                         <button v-if="quiz.can.unpublish" type="button" class="font-medium underline" @click="unpublish(quiz)">Unpublish</button>
 
                         <button v-if="quiz.can.duplicate" type="button" class="font-medium underline" @click="duplicate(quiz)">Duplicate</button>
+
+                        <!-- Sharing. Published only: an unpublished quiz or a
+                             draft 404s for everyone but its creator, so the
+                             link would be dead the moment it was pasted.
+
+                             The label carries the result, not a colour or an
+                             icon alone, so the confirmation survives greyscale
+                             and a screen reader. `aria-live` is on the row's
+                             container rather than on the swapped text, because
+                             a region that appears at the same moment as its
+                             content is not reliably announced. -->
+                        <button
+                            v-if="quiz.status === 'published'"
+                            type="button"
+                            class="font-medium underline"
+                            :class="failed === quiz.ulid ? 'text-danger-text' : copied === quiz.ulid ? 'text-success-text' : ''"
+                            @click="copy(quiz.ulid)"
+                        >
+                            <span v-if="copied === quiz.ulid">Link copied</span>
+                            <span v-else-if="failed === quiz.ulid">Press Ctrl+C</span>
+                            <span v-else>Copy link</span>
+                        </button>
 
                         <!-- R9.5 — stays available after unpublishing. -->
                         <Link

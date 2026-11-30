@@ -108,7 +108,7 @@ it('stores no option permutation for a casual run', function () {
 
 // -------------------------------------------------------------- R6.3 / R6.4
 
-it('passes a run when every submitted answer is genuinely correct', function () {
+it('scores full marks when every submitted answer is genuinely correct', function () {
     $quiz = casualQuiz(5);
     $player = User::factory()->create();
 
@@ -118,13 +118,14 @@ it('passes a run when every submitted answer is genuinely correct', function () 
     $this->actingAs($player)
         ->postJson(route('runs.submit', $run), ['answers' => honestLog($quiz)])
         ->assertOk()
-        ->assertJsonPath('verdict', 'passed')
-        ->assertJsonPath('reached', 5);
+        ->assertJsonPath('verdict', 'finished')
+        ->assertJsonPath('correct_count', 5)
+        ->assertJsonPath('max_score', 100);
 
     $run->refresh();
 
-    expect($run->status)->toBe(RunStatus::Passed)
-        ->and($run->reached)->toBe(5)
+    expect($run->status)->toBe(RunStatus::Completed)
+        ->and($run->correct_count)->toBe(5)
         ->and($run->answers)->toHaveCount(5)
         ->and($run->finished_at)->not->toBeNull();
 });
@@ -143,17 +144,17 @@ it('rejects a tampered log that claims a wrong option was right', function () {
     $this->actingAs($player)
         ->postJson(route('runs.submit', $run), ['answers' => $log])
         ->assertOk()
-        ->assertJsonPath('verdict', 'failed')
-        ->assertJsonPath('failure_reason', 'wrong_answer')
-        // Sudden death: one correct answer before the lie.
-        ->assertJsonPath('reached', 1);
+        ->assertJsonPath('verdict', 'finished')
+        // R6.4 — the server re-checks, so the lie scores nothing. R12.1 — and
+        // the other four answers still count, where they used to be discarded.
+        ->assertJsonPath('correct_count', 4);
 
-    expect($run->fresh()->status)->toBe(RunStatus::Failed)
-        // Entries after the failure are ignored, not recorded.
-        ->and($run->fresh()->answers)->toHaveCount(2);
+    expect($run->fresh()->status)->toBe(RunStatus::Completed)
+        // Every question is recorded now, including the one that scored zero.
+        ->and($run->fresh()->answers)->toHaveCount(5);
 });
 
-it('ignores extra correct answers smuggled in after a failure', function () {
+it('scores a wrong first answer zero without discarding the rest', function () {
     $quiz = casualQuiz(5);
     $player = User::factory()->create();
 
@@ -165,10 +166,11 @@ it('ignores extra correct answers smuggled in after a failure', function () {
 
     $this->actingAs($player)
         ->postJson(route('runs.submit', $run), ['answers' => $log])
-        ->assertJsonPath('reached', 0)
-        ->assertJsonPath('verdict', 'failed');
+        ->assertJsonPath('verdict', 'finished')
+        ->assertJsonPath('correct_count', 4);
 
-    expect($run->fresh()->answers)->toHaveCount(1);
+    expect($run->fresh()->answers)->toHaveCount(5)
+        ->and($run->fresh()->answers()->where('points', 0)->count())->toBe(1);
 });
 
 it('trusts a reported timeout', function () {
@@ -186,13 +188,18 @@ it('trusts a reported timeout', function () {
                 'time_ms' => 900,
             ],
             ['question_id' => $quiz->questions[1]->id, 'reason' => 'timeout', 'time_ms' => 5_000],
+            ...array_slice(honestLog($quiz), 2),
         ],
     ])
-        ->assertJsonPath('verdict', 'failed')
-        ->assertJsonPath('failure_reason', 'timeout')
-        ->assertJsonPath('reached', 1);
+        ->assertJsonPath('verdict', 'finished')
+        ->assertJsonPath('correct_count', 4);
 
-    expect($run->fresh()->failure_reason)->toBe(FailureReason::Timeout);
+    // The timeout is recorded against ITS question and scores nothing; the
+    // reason lives on the answer row, never on the run (R12.1).
+    $timedOut = $run->fresh()->answers()->where('question_id', $quiz->questions[1]->id)->sole();
+
+    expect($timedOut->failure_reason)->toBe(FailureReason::Timeout)
+        ->and($timedOut->points)->toBe(0);
 });
 
 it('trusts a reported focus loss', function () {
@@ -205,10 +212,15 @@ it('trusts a reported focus loss', function () {
     $this->actingAs($player)->postJson(route('runs.submit', $run), [
         'answers' => [
             ['question_id' => $quiz->questions[0]->id, 'reason' => 'focus_lost', 'time_ms' => 400],
+            ...array_slice(honestLog($quiz), 1),
         ],
-    ])->assertJsonPath('failure_reason', 'focus_lost');
+    ])->assertJsonPath('verdict', 'finished');
 
-    expect($run->fresh()->answers()->sole()->chosen_option_index)->toBeNull();
+    $lost = $run->fresh()->answers()->where('question_id', $quiz->questions[0]->id)->sole();
+
+    expect($lost->failure_reason)->toBe(FailureReason::FocusLost)
+        ->and($lost->chosen_option_index)->toBeNull()
+        ->and($lost->points)->toBe(0);
 });
 
 it('trusts the reported timings as given', function () {
@@ -389,9 +401,10 @@ it('lets a guest play and submit a casual run', function () {
 
     $this->withCredentials()->withCookie(GuestToken::COOKIE, $token)
         ->postJson(route('runs.submit', QuizRun::sole()), ['answers' => honestLog($quiz)])
-        ->assertJsonPath('verdict', 'passed')
+        ->assertJsonPath('verdict', 'finished')
         // Guests have no stats row, so the result screen hides that line.
-        ->assertJsonPath('attempt', null);
+        ->assertJsonPath('attempt', null)
+        ->assertJsonPath('best_score', null);
 });
 
 // --------------------------------------------------------- shared bookkeeping
@@ -405,14 +418,14 @@ it('reuses the same end-of-run bookkeeping as strict mode', function () {
     $this->actingAs($player)
         ->postJson(route('runs.submit', QuizRun::sole()), ['answers' => honestLog($quiz)])
         ->assertJsonPath('attempt', 1)
-        ->assertJsonPath('best_reached', 5)
-        ->assertJsonPath('passed', true);
+        ->assertJsonPath('best_score', 100)
+        ->assertJsonPath('is_best', true);
 
     $quiz->refresh();
 
     expect($quiz->runs_count)->toBe(1)
-        ->and($quiz->passes_count)->toBe(1)
-        ->and($quiz->reached_sum)->toBe(5);
+        ->and($quiz->score_sum)->toBe(100)
+        ->and($quiz->max_score_sum)->toBe(100);
 });
 
 it('excludes the creator’s own casual run from the counters', function () {

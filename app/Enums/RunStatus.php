@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+/**
+ * R12.1 — a run is in progress, completed, or abandoned.
+ *
+ * `Passed` and `Failed` are gone. They encoded sudden death: a run ended the
+ * moment it went wrong, so its status WAS its verdict. Runs now play to the
+ * end and carry a score instead, and a run that finished is simply completed
+ * — how well it went is `score`, not `status`.
+ */
 enum RunStatus: string
 {
     case InProgress = 'in_progress';
-    case Passed = 'passed';
-    case Failed = 'failed';
+
+    /** Every question was answered, or timed out, or lost to a hidden tab. */
+    case Completed = 'completed';
 
     /**
      * Set when a run is superseded — the same player started a new run on the
@@ -23,11 +32,11 @@ enum RunStatus: string
     }
 
     /**
-     * Only finished runs that actually ran to a verdict are counted in
-     * `runs_count` / `passes_count` (R5.11). An abandoned run is not a play.
+     * Only a run that ran to the end counts toward `runs_count` and the score
+     * sums (R5.11). An abandoned run is not a play.
      */
     public function isCounted(): bool
     {
-        return $this === self::Passed || $this === self::Failed;
+        return $this === self::Completed;
     }
 }

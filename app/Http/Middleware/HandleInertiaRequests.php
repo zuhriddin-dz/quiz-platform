@@ -82,8 +82,7 @@ final class HandleInertiaRequests extends Middleware
                     ->map(fn (QuizUserStat $stat): array => [
                         'ulid' => $stat->quiz->ulid,
                         'title' => $stat->quiz->title,
-                        'best_reached' => $stat->best_reached,
-                        'passed' => $stat->passed,
+                        'best_score' => $stat->best_score,
                         'is_playable' => $stat->quiz->status->isPubliclyPlayable()
                             || $stat->quiz->user_id === $user->id,
                     ])

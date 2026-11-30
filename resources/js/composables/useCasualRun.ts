@@ -1,23 +1,27 @@
 import { useCasualChecker } from '@/composables/useCasualChecker';
 import { useFocusGuard } from '@/composables/useFocusGuard';
 import { useRunTimer } from '@/composables/useRunTimer';
-import type { CasualAnswerEntry, CasualVerdict, PlayPhase, ShuffledQuestion, StartedCasualRun } from '@/types/play';
+import { pointsFor } from '@/lib/scoring';
+import type { AnswerOutcome, CasualAnswerEntry, CasualVerdict, PlayPhase, ShuffledQuestion, StartedCasualRun } from '@/types/play';
 import { computed, ref } from 'vue';
 
 /**
  * The casual state machine.
  *
- *   idle -> countdown -> question -> question -> ... -> passed | failed
+ *   idle -> countdown -> question -> feedback -> question -> ... -> finished
  *
  * Note what is missing: there is no `checking` phase (R6.2). Every answer is
  * resolved from a precomputed boolean, so the next question appears on the
  * same frame as the click.
  *
  * Everything else is shared with strict mode: the same timer, the same focus
- * guard, the same shared rules. The run ends on the first failure and the log
- * is posted once.
+ * guard, the same scoring rule. R12.1 removed the early exit — every question
+ * is played, and the log is posted once at the end.
  */
 const COUNTDOWN_FROM = 3;
+
+/** Matches useStrictRun: long enough to read two words and a number. */
+const FEEDBACK_MS = 1100;
 
 export function useCasualRun(quizUlid: string) {
     const phase = ref<PlayPhase>('idle');
@@ -27,7 +31,22 @@ export function useCasualRun(quizUlid: string) {
     const questions = ref<ShuffledQuestion[]>([]);
     const index = ref(0);
     const secondsPerQuestion = ref(0);
-    const reached = ref(0);
+    const pointsPerQuestion = ref(0);
+    const baseFraction = ref(0);
+    const score = ref(0);
+    const maxScore = ref(0);
+
+    /** R12.3 — what the last answer earned, shown during `feedback`. */
+    const outcome = ref<AnswerOutcome | null>(null);
+
+    let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearFeedback = (): void => {
+        if (feedbackTimer !== null) {
+            clearTimeout(feedbackTimer);
+            feedbackTimer = null;
+        }
+    };
 
     const result = ref<CasualVerdict | null>(null);
     const error = ref<string | null>(null);
@@ -106,9 +125,13 @@ export function useCasualRun(quizUlid: string) {
                 answers: log,
             });
 
-            reached.value = verdict.reached;
+            // The server's score is authoritative, even in casual mode: it
+            // re-checks every answer (R6.4), so the running total shown during
+            // play is a preview and this is the real one.
+            score.value = verdict.score;
+            maxScore.value = verdict.max_score;
             result.value = verdict;
-            phase.value = verdict.verdict === 'passed' ? 'passed' : 'failed';
+            phase.value = 'finished';
         } catch {
             phase.value = 'idle';
             error.value = 'Could not submit the run. Please try again.';
@@ -133,50 +156,85 @@ export function useCasualRun(quizUlid: string) {
 
         const timeMs = Math.round(performance.now() - shownAt);
 
-        if (reason) {
-            log.push({ question_id: current.id, reason, time_ms: timeMs });
-            void finish();
-
-            return;
-        }
-
-        const chosen = displayedIndex as number;
-
-        log.push({
-            question_id: current.id,
-            // The ORIGINAL index, mapped back from the client's own shuffle.
-            chosen_option_index: current.originalIndexes[chosen],
-            time_ms: timeMs,
-        });
+        const chosen = reason ? null : (displayedIndex as number);
 
         // Instant: a precomputed boolean, no await (R6.2).
-        if (!current.correctness[chosen]) {
+        const isCorrect = chosen !== null && current.correctness[chosen];
+
+        /*
+         * R12.2 — scored in the browser with the SAME rule the server uses,
+         * so the number shown during play matches the one stored at the end.
+         * The server re-scores from this log and its answer is authoritative;
+         * this exists so the player is not told "+0" and then shown a
+         * different total.
+         */
+        const points = pointsFor(isCorrect, timeMs / 1000, secondsPerQuestion.value, pointsPerQuestion.value, baseFraction.value);
+
+        if (reason) {
+            log.push({ question_id: current.id, reason, time_ms: timeMs });
+        } else {
+            log.push({
+                question_id: current.id,
+                // The ORIGINAL index, mapped back from the client's own shuffle.
+                chosen_option_index: current.originalIndexes[chosen as number],
+                time_ms: timeMs,
+            });
+        }
+
+        if (!isCorrect && chosen !== null) {
             wrongIndex.value = chosen;
-            void finish();
-
-            return;
         }
 
-        reached.value += 1;
+        score.value += points;
 
+        outcome.value = {
+            correct: isCorrect,
+            points,
+            failure_reason: reason ?? (isCorrect ? null : 'wrong_answer'),
+            chosen_displayed_index: chosen,
+        };
+
+        // R12.1 — every question is played, whatever happened to this one.
         if (index.value >= questions.value.length - 1) {
-            void finish();
+            phase.value = 'feedback';
+
+            clearFeedback();
+            feedbackTimer = setTimeout(() => {
+                feedbackTimer = null;
+                void finish();
+            }, FEEDBACK_MS);
 
             return;
         }
 
-        index.value += 1;
-        showQuestion();
+        phase.value = 'feedback';
+
+        clearFeedback();
+        feedbackTimer = setTimeout(() => {
+            feedbackTimer = null;
+
+            if (phase.value !== 'feedback') {
+                return;
+            }
+
+            outcome.value = null;
+            wrongIndex.value = null;
+            index.value += 1;
+            showQuestion();
+        }, FEEDBACK_MS);
     };
 
     const start = async (): Promise<void> => {
-        if (phase.value === 'countdown' || phase.value === 'question') {
+        if (['countdown', 'question', 'feedback'].includes(phase.value)) {
             return;
         }
 
         error.value = null;
         result.value = null;
-        reached.value = 0;
+        outcome.value = null;
+        score.value = 0;
+        maxScore.value = 0;
+        clearFeedback();
         index.value = 0;
         log.length = 0;
 
@@ -185,6 +243,9 @@ export function useCasualRun(quizUlid: string) {
 
             runId.value = started.run.id;
             secondsPerQuestion.value = started.run.seconds_per_question;
+            pointsPerQuestion.value = started.run.points_per_question;
+            baseFraction.value = started.run.correct_base_fraction;
+            maxScore.value = started.run.max_score;
 
             // Hashing happens here, during the countdown, so the first click
             // is never waiting on crypto.
@@ -201,7 +262,7 @@ export function useCasualRun(quizUlid: string) {
 
     const choose = (displayedIndex: number): void => answer(displayedIndex);
 
-    const isPlaying = computed(() => phase.value === 'question');
+    const isPlaying = computed(() => phase.value === 'question' || phase.value === 'feedback');
 
     const questionCount = computed(() => questions.value.length);
 
@@ -214,7 +275,9 @@ export function useCasualRun(quizUlid: string) {
         questionCount,
         questionNumber,
         secondsPerQuestion,
-        reached,
+        score,
+        maxScore,
+        outcome,
         result,
         error,
         wrongIndex,

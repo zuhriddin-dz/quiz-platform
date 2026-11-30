@@ -48,11 +48,12 @@ final class PlaysController
                     'mode_label' => $quiz->mode->label(),
                     'question_count' => $quiz->questions()->count(),
 
-                    // R7.6 — status, attempts, best, first passed.
-                    'passed' => $stat->passed,
+                    // R7.6 + R12.4 — status, attempts, best score.
                     'attempts' => $stat->attempts,
-                    'best_reached' => $stat->best_reached,
-                    'first_passed_at' => $stat->first_passed_at?->toDateString(),
+                    'best_score' => $stat->best_score,
+                    // Stored on the stats row, so this is what the best run
+                    // was actually out of rather than a count per row.
+                    'max_score' => $stat->max_score,
                     'last_played_at' => $stat->last_played_at->toDateString(),
 
                     /*

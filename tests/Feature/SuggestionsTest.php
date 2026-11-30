@@ -52,24 +52,26 @@ it('excludes drafts, unpublished and unlisted quizzes', function () {
     expect(suggestionsFor($current))->toHaveCount(0);
 });
 
-it('excludes quizzes the viewer has already passed', function () {
+it('excludes quizzes the viewer has already aced', function () {
     $viewer = User::factory()->create();
     $current = published();
-    $passed = published();
+    $aced = published();
     $notPassed = published();
 
-    QuizUserStat::factory()->for($viewer)->for($passed)->passed(5)->create();
+    QuizUserStat::factory()->for($viewer)->for($aced)->aced()->create();
 
     expect(collect(suggestionsFor($current, $viewer))->pluck('ulid')->all())
         ->toBe([$notPassed->ulid]);
 });
 
-it('keeps a quiz the viewer attempted but did not pass', function () {
+it('keeps a quiz the viewer attempted but did not ace', function () {
     $viewer = User::factory()->create();
     $current = published();
     $attempted = published();
 
-    QuizUserStat::factory()->for($viewer)->for($attempted)->create(['passed' => false]);
+    // Played, done well, not aced — still worth suggesting, because there
+    // is something left to beat.
+    QuizUserStat::factory()->for($viewer)->for($attempted)->scored(80)->create();
 
     expect(collect(suggestionsFor($current, $viewer))->pluck('ulid')->all())
         ->toBe([$attempted->ulid]);
@@ -104,9 +106,9 @@ it('computes the documented score', function () {
 
     // Both quizzes over the 10-run floor, so the stats term is real.
     $current = Quiz::factory()->for($creator)->published()
-        ->withStats(runs: 20, passes: 10)->create();          // pass rate 0.5
+        ->withStats(runs: 20, averageFraction: 0.50)->create();          // average score 0.5
     $sameCreator = Quiz::factory()->for($creator)->published()->withUpvotes(9)
-        ->withStats(runs: 20, passes: 12)->create();          // pass rate 0.6
+        ->withStats(runs: 20, averageFraction: 0.60)->create();          // average score 0.6
 
     // 3*1 + 2*(1 - 0.1) + 1*log10(10) = 3 + 1.8 + 1 = 5.8
     expect($query->score($current, $sameCreator, $weights, 0.5))
@@ -114,7 +116,7 @@ it('computes the documented score', function () {
         ->toBeLessThan(5.81);
 
     $otherCreator = Quiz::factory()->published()->withUpvotes(0)
-        ->withStats(runs: 20, passes: 10)->create();          // pass rate 0.5
+        ->withStats(runs: 20, averageFraction: 0.50)->create();          // average score 0.5
 
     // 3*0 + 2*(1 - 0) + 1*log10(1) = 2
     expect($query->score($current, $otherCreator, $weights, 0.5))
@@ -169,8 +171,8 @@ it('uses the neutral stats term when the current quiz has too few runs', functio
     $query = app(SuggestedQuizzes::class);
     $weights = ['author' => 0.0, 'stats' => 2.0, 'votes' => 0.0];
 
-    $current = Quiz::factory()->published()->withStats(runs: 9, passes: 0)->create();
-    $candidate = Quiz::factory()->published()->withStats(runs: 50, passes: 25)->create();
+    $current = Quiz::factory()->published()->withStats(runs: 9, averageFraction: 0.00)->create();
+    $candidate = Quiz::factory()->published()->withStats(runs: 50, averageFraction: 0.50)->create();
 
     // 2 * 0.5, not 2 * (1 - |null - 0.5|).
     expect($query->score($current, $candidate, $weights, 0.5))->toBe(1.0);
@@ -180,8 +182,8 @@ it('uses the neutral stats term when the candidate has too few runs', function (
     $query = app(SuggestedQuizzes::class);
     $weights = ['author' => 0.0, 'stats' => 2.0, 'votes' => 0.0];
 
-    $current = Quiz::factory()->published()->withStats(runs: 50, passes: 25)->create();
-    $candidate = Quiz::factory()->published()->withStats(runs: 2, passes: 1)->create();
+    $current = Quiz::factory()->published()->withStats(runs: 50, averageFraction: 0.50)->create();
+    $candidate = Quiz::factory()->published()->withStats(runs: 2, averageFraction: 0.50)->create();
 
     expect($query->score($current, $candidate, $weights, 0.5))->toBe(1.0);
 });
@@ -190,11 +192,11 @@ it('uses the real stats term once both clear the floor', function () {
     $query = app(SuggestedQuizzes::class);
     $weights = ['author' => 0.0, 'stats' => 2.0, 'votes' => 0.0];
 
-    $current = Quiz::factory()->published()->withStats(runs: 10, passes: 5)->create();
-    $identical = Quiz::factory()->published()->withStats(runs: 10, passes: 5)->create();
-    $opposite = Quiz::factory()->published()->withStats(runs: 10, passes: 10)->create();
+    $current = Quiz::factory()->published()->withStats(runs: 10, averageFraction: 0.50)->create();
+    $identical = Quiz::factory()->published()->withStats(runs: 10, averageFraction: 0.50)->create();
+    $opposite = Quiz::factory()->published()->withStats(runs: 10, averageFraction: 1.00)->create();
 
-    // Identical pass rates: 2 * (1 - 0) = 2. Half apart: 2 * (1 - 0.5) = 1.
+    // Identical averages: 2 * (1 - 0) = 2. Half apart: 2 * (1 - 0.5) = 1.
     expect($query->score($current, $identical, $weights, 0.5))->toBe(2.0)
         ->and($query->score($current, $opposite, $weights, 0.5))->toBe(1.0);
 });

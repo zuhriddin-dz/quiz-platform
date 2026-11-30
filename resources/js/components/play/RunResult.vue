@@ -1,36 +1,48 @@
 <script setup lang="ts">
 /**
- * R5.10 — both result screens.
+ * R5.10 + R12.4 — the end of a run.
  *
- * The correct answer is NEVER shown. On a wrong answer the picked option is
- * marked by OptionGrid (which stays on screen behind this); a timeout or focus
- * loss gets a banner instead, because nothing was picked.
+ * There is one result screen now, not two. Sudden death had a pass screen and
+ * a fail screen because the outcome was binary; a run now ends with a score,
+ * and the only thing that varies is how well it went.
  *
- * "Attempt #N — Best: X/Y" appears only for signed-in players: a guest has no
+ * The correct answers are still NEVER shown. The quiz is replayable and the
+ * shuffle is the only thing protecting it, so telling a player what they
+ * missed would hand them the next run.
+ *
+ * "Attempt #N · Best X" appears only for signed-in players: a guest has no
  * stats row, so the server sends nulls.
  *
  * The confetti is a ~30-line canvas, deliberately not a dependency: one more
  * package for one moment of celebration is not worth the install.
  */
-import type { CasualVerdict, FailedVerdict, PassedVerdict } from '@/types/play';
-import { onMounted, ref } from 'vue';
+import type { CasualVerdict, FinishedVerdict } from '@/types/play';
+import { computed, onMounted, ref } from 'vue';
 
-const props = defineProps<{ result: PassedVerdict | FailedVerdict | CasualVerdict }>();
+const props = defineProps<{ result: FinishedVerdict | CasualVerdict }>();
 
 defineEmits<{ (event: 'retry'): void; (event: 'exit'): void }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 
-const banner = (): string | null => {
-    if (props.result.verdict !== 'failed') return null;
+const percent = computed(() => (props.result.max_score === 0 ? 0 : Math.round((props.result.score / props.result.max_score) * 100)));
 
-    const reason = 'failure_reason' in props.result ? props.result.failure_reason : null;
+/**
+ * What the headline says. Bands rather than a single message, because "78 out
+ * of 100" means nothing to someone who has not played before — and because a
+ * perfect run deserves to be named now that "passed" is gone.
+ */
+const headline = computed<string>(() => {
+    if (props.result.correct_count === props.result.question_count) return 'Every one right';
+    if (percent.value >= 80) return 'Strong run';
+    if (percent.value >= 50) return 'Not bad';
+    if (props.result.correct_count > 0) return 'Room to grow';
 
-    if (reason === null) return null;
+    return 'Tough one';
+});
 
-    // A wrong answer has no banner: the picked option is marked instead.
-    return { wrong_answer: null, timeout: "Time's up", focus_lost: 'Tab left' }[reason];
-};
+/** A perfect run is the only thing worth confetti. */
+const isPerfect = computed(() => props.result.correct_count === props.result.question_count);
 
 const confetti = (): void => {
     const element = canvas.value;
@@ -88,47 +100,41 @@ const confetti = (): void => {
 };
 
 onMounted(() => {
-    if (props.result.verdict === 'passed') confetti();
+    if (isPerfect.value) confetti();
 });
 </script>
 
 <template>
     <section class="relative text-center" aria-live="polite">
-        <canvas v-if="result.verdict === 'passed'" ref="canvas" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
+        <canvas v-if="isPerfect" ref="canvas" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
 
         <div class="relative space-y-3 py-8">
-            <template v-if="result.verdict === 'passed'">
-                <p class="label-eyebrow text-success-text">Perfect run</p>
-                <p class="font-display text-3xl">{{ result.reached }}/{{ result.question_count }}</p>
-            </template>
+            <p class="label-eyebrow" :class="isPerfect ? 'text-success-text' : ''">{{ headline }}</p>
 
-            <template v-else>
-                <p v-if="banner()" class="label-eyebrow text-danger-text">{{ banner() }}</p>
-                <p v-else class="label-eyebrow text-danger-text">Wrong answer</p>
-                <p class="font-display text-3xl">Reached {{ result.reached }}/{{ result.question_count }}</p>
-            </template>
+            <!-- The score is the result. Tabular figures so it does not shift
+                 as the number lands. -->
+            <p class="font-display text-4xl tabular-nums">
+                {{ result.score }}<span class="text-text-muted text-2xl"> / {{ result.max_score }}</span>
+            </p>
+
+            <p class="text-text-muted text-sm tabular-nums">{{ result.correct_count }} of {{ result.question_count }} right · {{ percent }}%</p>
+
+            <!-- R12.2 made this worth saying: two players with the same number
+                 of right answers can finish on different scores, and a player
+                 who does not know why would read it as a bug. -->
+            <p v-if="result.correct_count > 0 && !isPerfect" class="text-text-muted text-xs">Answer faster to score more on each question.</p>
 
             <!-- Signed-in players only; guests get nulls from the server. -->
             <p v-if="result.attempt !== null" class="text-text-muted text-sm tabular-nums">
-                Attempt #{{ result.attempt }} · Best {{ result.best_reached }}/{{ result.question_count }}
+                Attempt #{{ result.attempt }} ·
+                <span v-if="result.is_best" class="text-success-text font-medium">New best</span>
+                <span v-else>Best {{ result.best_score }}</span>
             </p>
 
             <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
-                <button
-                    type="button"
-                    class="bg-accent text-on-accent hover:bg-accent-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors"
-                    @click="$emit('retry')"
-                >
-                    Retry
-                </button>
+                <button type="button" class="btn btn-primary px-6 py-2.5" @click="$emit('retry')">Play again</button>
 
-                <button
-                    type="button"
-                    class="border-border-strong hover:bg-surface rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors"
-                    @click="$emit('exit')"
-                >
-                    Back to quiz
-                </button>
+                <button type="button" class="btn btn-secondary px-5 py-2.5" @click="$emit('exit')">Back to quiz</button>
             </div>
 
             <p class="text-text-muted pt-1 text-xs">Every retry reshuffles the questions and options.</p>

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class QuizUserStatFactory extends Factory
 {
     /**
-     * Attempted but not passed — the common case for a sudden-death quiz.
+     * An ordinary standing: played a few times, scored middlingly.
      *
      * @return array<string, mixed>
      */
@@ -25,20 +25,24 @@ class QuizUserStatFactory extends Factory
             'user_id' => User::factory(),
             'quiz_id' => Quiz::factory()->published(),
             'attempts' => $this->faker->numberBetween(1, 8),
-            'best_reached' => $this->faker->numberBetween(0, 4),
-            'passed' => false,
-            'first_passed_at' => null,
+            'best_score' => $this->faker->numberBetween(0, 80),
+            'max_score' => 100,
             'last_played_at' => now(),
         ];
     }
 
-    public function passed(int $bestReached = 5): static
+    public function scored(int $bestScore, int $maxScore = 100): static
     {
         return $this->state(fn (): array => [
-            'passed' => true,
-            'best_reached' => $bestReached,
-            'first_passed_at' => now()->subHour(),
+            'best_score' => $bestScore,
+            'max_score' => $maxScore,
         ]);
+    }
+
+    /** Full marks — what R8.2 now means by "already finished with". */
+    public function aced(int $maxScore = 100): static
+    {
+        return $this->scored($maxScore, $maxScore);
     }
 
     public function lastPlayed(\DateTimeInterface $at): static

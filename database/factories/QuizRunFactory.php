@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Enums\FailureReason;
 use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use App\Models\Quiz;
@@ -39,8 +38,9 @@ class QuizRunFactory extends Factory
             'current_index' => 0,
             'current_issued_at' => now(),
             'status' => RunStatus::InProgress,
-            'failure_reason' => null,
-            'reached' => 0,
+            'score' => 0,
+            'max_score' => 0,
+            'correct_count' => 0,
             'started_at' => now(),
             'finished_at' => null,
         ];
@@ -89,28 +89,31 @@ class QuizRunFactory extends Factory
         ]);
     }
 
-    public function passed(int $reached = 5): static
+    /**
+     * A finished run (R12.1). `passed()` and `failed()` are gone with sudden
+     * death; a run that ran to the end is completed, and how well it went is
+     * its score.
+     *
+     * Defaults describe a middling run rather than a perfect one, so a test
+     * that forgets to say what it wants does not accidentally assert against
+     * a maximum.
+     */
+    public function completed(int $score = 70, int $maxScore = 100, ?int $correctCount = null): static
     {
         return $this->state(fn (): array => [
-            'status' => RunStatus::Passed,
-            'reached' => $reached,
-            'failure_reason' => null,
+            'status' => RunStatus::Completed,
+            'score' => $score,
+            'max_score' => $maxScore,
+            'correct_count' => $correctCount ?? (int) round($score / 20),
             'current_issued_at' => null,
             'finished_at' => now(),
         ]);
     }
 
-    public function failed(
-        FailureReason $reason = FailureReason::WrongAnswer,
-        int $reached = 2,
-    ): static {
-        return $this->state(fn (): array => [
-            'status' => RunStatus::Failed,
-            'failure_reason' => $reason,
-            'reached' => $reached,
-            'current_issued_at' => null,
-            'finished_at' => now(),
-        ]);
+    /** Every question right, which is what used to be a pass. */
+    public function perfect(int $questions = 5): static
+    {
+        return $this->completed($questions * 20, $questions * 20, $questions);
     }
 
     /** Superseded by a new run, or closed by an unpublish (R4.4). */

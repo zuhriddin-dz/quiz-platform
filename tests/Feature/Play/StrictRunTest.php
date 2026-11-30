@@ -83,7 +83,7 @@ it('never sends answer data in a verdict', function () {
 
     $json = $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['displayed_index' => $wrongDisplayed])
-        ->assertJsonPath('verdict', 'failed')
+        ->assertJsonPath('correct', false)
         ->json();
 
     expect($json)->not->toHaveKey('correct_option_index')
@@ -162,19 +162,24 @@ it('passes a run only when every question is correct', function () {
         $response = $this->actingAs($player)
             ->postJson(route('runs.answer', $run), ['displayed_index' => $correct]);
 
-        $response->assertJsonPath('verdict', $step === 5 ? 'passed' : 'correct');
+        $response->assertJsonPath('verdict', $step === 5 ? 'finished' : 'next')
+            ->assertJsonPath('correct', true);
     }
 
     $run->refresh();
 
-    expect($run->status)->toBe(RunStatus::Passed)
-        ->and($run->reached)->toBe(5)
+    expect($run->status)->toBe(RunStatus::Completed)
+        ->and($run->correct_count)->toBe(5)
+        // R12.2 — every answer was instant in a test, so each one scores the
+        // maximum. 5 x 20.
+        ->and($run->score)->toBe(100)
+        ->and($run->max_score)->toBe(100)
         ->and($run->finished_at)->not->toBeNull()
         ->and($run->current_issued_at)->toBeNull()
         ->and($run->answers)->toHaveCount(5);
 });
 
-it('ends the run immediately on a wrong answer', function () {
+it('scores a wrong answer zero and carries on', function () {
     $quiz = playableQuiz();
     $player = User::factory()->create();
 
@@ -187,14 +192,51 @@ it('ends the run immediately on a wrong answer', function () {
 
     $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['displayed_index' => ($correct + 1) % 4])
-        ->assertJsonPath('verdict', 'failed')
-        ->assertJsonPath('failure_reason', 'wrong_answer');
+        // R12.1 — the headline change. A wrong answer used to be the end of
+        // the run; it is now one question scored at zero.
+        ->assertJsonPath('verdict', 'next')
+        ->assertJsonPath('correct', false)
+        ->assertJsonPath('points', 0)
+        ->assertJsonPath('failure_reason', 'wrong_answer')
+        // R5.4 — still no correct answer in the payload.
+        ->assertJsonMissingPath('correct_option_index');
 
-    expect($run->fresh()->status)->toBe(RunStatus::Failed)
-        ->and($run->fresh()->failure_reason)->toBe(FailureReason::WrongAnswer);
+    expect($run->fresh()->status)->toBe(RunStatus::InProgress)
+        ->and($run->fresh()->current_index)->toBe(1);
 });
 
-it('ends the run on a reported focus loss', function () {
+it('plays every question even after several wrong answers', function () {
+    $quiz = playableQuiz(5);
+    $player = User::factory()->create();
+
+    $this->actingAs($player)->postJson(route('runs.store', $quiz));
+    $run = QuizRun::sole();
+
+    // Right, wrong, right, wrong, right.
+    $wantCorrect = [true, false, true, false, true];
+
+    foreach ($wantCorrect as $step => $shouldBeCorrect) {
+        $run->refresh();
+        $question = $quiz->questions->firstWhere('id', $run->currentQuestionId());
+        $permutation = $run->option_orders[(string) $question->id];
+        $correct = (int) array_search($question->correct_option_index, $permutation, strict: true);
+
+        $this->actingAs($player)->postJson(route('runs.answer', $run), [
+            'displayed_index' => $shouldBeCorrect ? $correct : ($correct + 1) % 4,
+        ]);
+    }
+
+    $run->refresh();
+
+    expect($run->status)->toBe(RunStatus::Completed)
+        ->and($run->correct_count)->toBe(3)
+        ->and($run->score)->toBe(60)
+        ->and($run->max_score)->toBe(100)
+        // One row per question, including the ones that scored nothing.
+        ->and($run->answers)->toHaveCount(5);
+});
+
+it('scores a reported focus loss zero without ending the run', function () {
     $quiz = playableQuiz();
     $player = User::factory()->create();
 
@@ -203,26 +245,45 @@ it('ends the run on a reported focus loss', function () {
 
     $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['reason' => 'focus_lost'])
-        ->assertJsonPath('failure_reason', 'focus_lost');
+        ->assertJsonPath('failure_reason', 'focus_lost')
+        ->assertJsonPath('points', 0)
+        ->assertJsonPath('verdict', 'next');
 
-    expect($run->fresh()->failure_reason)->toBe(FailureReason::FocusLost)
-        ->and($run->answers()->sole()->chosen_option_index)->toBeNull();
+    $answer = $run->answers()->sole();
+
+    /*
+     * R12.1 — leaving the tab still costs the WHOLE question, which is what
+     * keeps it pointless to look an answer up. It no longer costs the run.
+     */
+    expect($answer->failure_reason)->toBe(FailureReason::FocusLost)
+        ->and($answer->points)->toBe(0)
+        ->and($answer->chosen_option_index)->toBeNull()
+        ->and($run->fresh()->status)->toBe(RunStatus::InProgress);
 });
 
 it('refuses a second answer on a finished run', function () {
-    $quiz = playableQuiz();
+    $quiz = playableQuiz(5);
     $player = User::factory()->create();
 
     $this->actingAs($player)->postJson(route('runs.store', $quiz));
     $run = QuizRun::sole();
 
-    $this->actingAs($player)->postJson(route('runs.answer', $run), ['reason' => 'focus_lost']);
+    /*
+     * The run has to be played to the END to be finished. Under sudden death
+     * one reported focus loss was enough, which is why this test used to be
+     * two lines — R12.1 means a focus loss is just a question scored zero.
+     */
+    foreach (range(1, 5) as $ignored) {
+        $this->actingAs($player)->postJson(route('runs.answer', $run), ['reason' => 'timeout']);
+    }
+
+    expect($run->fresh()->status)->toBe(RunStatus::Completed);
 
     $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['reason' => 'timeout'])
         ->assertStatus(409);
 
-    expect($run->fresh()->answers)->toHaveCount(1);
+    expect($run->fresh()->answers)->toHaveCount(5);
 });
 
 // -------------------------------------------------------------- request shape

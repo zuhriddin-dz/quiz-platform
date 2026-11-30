@@ -8,6 +8,7 @@ use App\Enums\FailureReason;
 use App\Models\Question;
 use App\Models\QuizRun;
 use App\Models\RunAnswer;
+use App\Support\Scoring;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -51,8 +52,8 @@ final class SubmitCasualRun
 
         $expectedCount = $run->questionCount();
 
-        $reached = 0;
-        $failureReason = null;
+        $correctCount = 0;
+        $score = 0;
         $seen = [];
         $rows = [];
 
@@ -80,16 +81,40 @@ final class SubmitCasualRun
             $chosenIndex = $entry['chosen_option_index'] ?? null;
             $chosenIndex = $chosenIndex === null ? null : (int) $chosenIndex;
 
+            /*
+             * R12.1 — no `break`. Under sudden death this loop stopped at the
+             * first failure, because there was nothing after it. Every entry
+             * is now scored and the run continues, so a timeout on question
+             * two and a correct answer on question three both count.
+             */
             if ($reason !== null) {
-                // Trusted as reported.
-                $rows[] = $this->row($run, $question, null, false, $reason, $entry);
-                $failureReason = $reason;
+                // A reported timeout or lost tab. Trusted as reported, worth
+                // nothing (R12.2).
+                $rows[] = $this->row($run, $question, null, false, $reason, $entry, 0);
 
-                break;
+                continue;
             }
 
+            // R6.4 — correctness is RE-CHECKED here, never trusted. The hash
+            // the client verified against proves only that it knew the right
+            // answer's text, not that it picked it.
             $isCorrect = $chosenIndex !== null
                 && $chosenIndex === $question->correct_option_index;
+
+            /*
+             * Scored from the CLIENT's reported time, which is the whole
+             * reason casual results are labelled self-reported (R6.5, R9.4).
+             * A client that reports 0 ms on every question scores full marks.
+             * That was already true of casual timing before Phase 12; what is
+             * new is that timing now moves the score rather than only the
+             * verdict, so the label matters more, not less. Strict mode exists
+             * for anyone who wants a number nobody can fake.
+             */
+            $points = Scoring::points(
+                $isCorrect,
+                $this->reportedSeconds($entry),
+                $run->quiz->seconds_per_question,
+            );
 
             $rows[] = $this->row(
                 $run,
@@ -98,43 +123,42 @@ final class SubmitCasualRun
                 $isCorrect,
                 $isCorrect ? null : FailureReason::WrongAnswer,
                 $entry,
+                $points,
             );
 
-            if (! $isCorrect) {
-                $failureReason = FailureReason::WrongAnswer;
-
-                break;
+            if ($isCorrect) {
+                $correctCount++;
             }
 
-            $reached++;
+            $score += $points;
         }
 
         /*
-         * A log with no failure must be complete. Sudden death means a run
-         * ends for a reason, so "I answered three of ten correctly and then
-         * stopped" is not a state the client is allowed to report.
+         * The log must cover the whole quiz. Under sudden death an incomplete
+         * log was legitimate when it carried a reason for stopping; now that
+         * nothing stops a run early, a short log can only mean a client that
+         * dropped questions — including dropping the ones it got wrong.
          */
-        if ($failureReason === null && $reached !== $expectedCount) {
+        if (count($rows) !== $expectedCount) {
             throw ValidationException::withMessages([
-                'answers' => 'The answer log is incomplete and reports no reason for stopping.',
+                'answers' => 'The answer log does not cover every question in this run.',
             ]);
         }
 
-        return DB::transaction(function () use ($run, $rows, $reached, $failureReason, $expectedCount): array {
+        return DB::transaction(function () use ($run, $rows, $score, $correctCount, $expectedCount): array {
             foreach ($rows as $row) {
                 RunAnswer::create($row);
             }
 
-            $run->reached = $reached;
+            $maxScore = Scoring::maxScore($expectedCount);
 
-            $stats = $failureReason === null
-                ? $this->finishRun->pass($run)
-                : $this->finishRun->fail($run, $failureReason);
+            $stats = $this->finishRun->complete($run, $score, $maxScore, $correctCount);
 
             return [
-                'verdict' => $failureReason === null ? 'passed' : 'failed',
-                'failure_reason' => $failureReason?->value,
-                'reached' => $reached,
+                'verdict' => 'finished',
+                'score' => $score,
+                'max_score' => $maxScore,
+                'correct_count' => $correctCount,
                 'question_count' => $expectedCount,
                 // Casual play is self-checked, so the client already knows
                 // which option it picked; nothing extra is echoed back, and
@@ -142,6 +166,20 @@ final class SubmitCasualRun
                 ...$stats,
             ];
         });
+    }
+
+    /**
+     * The client's reported time for one answer, in seconds.
+     *
+     * Clamped only against absurd values, since a negative or week-long
+     * duration is a bug rather than a claim. `Scoring` clamps the resulting
+     * fraction again at both ends, so neither can push a score out of range.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    private function reportedSeconds(array $entry): float
+    {
+        return max(0, min((int) ($entry['time_ms'] ?? 0), 600_000)) / 1000;
     }
 
     /**
@@ -155,6 +193,7 @@ final class SubmitCasualRun
         bool $isCorrect,
         ?FailureReason $reason,
         array $entry,
+        int $points,
     ): array {
         return [
             'quiz_run_id' => $run->id,
@@ -165,6 +204,7 @@ final class SubmitCasualRun
             // Client-reported for casual. Clamped only against absurd values,
             // since a negative or week-long duration is a bug, not a claim.
             'time_ms' => max(0, min((int) ($entry['time_ms'] ?? 0), 600_000)),
+            'points' => $points,
         ];
     }
 }

@@ -31,15 +31,14 @@ it('unpublishes a published quiz', function () {
 
 it('keeps counters and player stats when unpublishing', function () {
     $creator = User::factory()->create();
-    $quiz = Quiz::factory()->for($creator)->published()->withStats(runs: 20, passes: 6)->create();
-    $stat = QuizUserStat::factory()->for($quiz)->passed(5)->create();
+    $quiz = Quiz::factory()->for($creator)->published()->withStats(runs: 20, averageFraction: 0.3)->create();
+    $stat = QuizUserStat::factory()->for($quiz)->scored(100)->create();
 
     $this->actingAs($creator)->post(route('studio.quizzes.unpublish', $quiz));
 
     expect($quiz->fresh()->runs_count)->toBe(20)
-        ->and($quiz->fresh()->passes_count)->toBe(6)
-        ->and($stat->fresh()->passed)->toBeTrue()
-        ->and($stat->fresh()->best_reached)->toBe(5);
+        ->and($quiz->fresh()->score_sum)->toBe(600)
+        ->and($stat->fresh()->best_score)->toBe(100);
 });
 
 it('leaves creator analytics reachable after unpublishing', function () {
@@ -125,7 +124,7 @@ it('duplicates a published quiz as a fresh draft', function () {
         ->casual()
         ->unlisted()
         ->withQuestions(5)
-        ->withStats(runs: 30, passes: 9)
+        ->withStats(runs: 30, averageFraction: 0.3)
         ->withUpvotes(12)
         ->create(['title' => 'Phrasal verbs', 'seconds_per_question' => 8]);
 
@@ -146,8 +145,8 @@ it('duplicates a published quiz as a fresh draft', function () {
     expect($copy->status)->toBe(QuizStatus::Draft)
         ->and($copy->published_at)->toBeNull()
         ->and($copy->runs_count)->toBe(0)
-        ->and($copy->passes_count)->toBe(0)
-        ->and($copy->reached_sum)->toBe(0)
+        ->and($copy->max_score_sum)->toBe(0)
+        ->and($copy->score_sum)->toBe(0)
         ->and($copy->upvotes_count)->toBe(0)
         ->and($copy->runs)->toHaveCount(0)
         ->and($copy->votes)->toHaveCount(0)

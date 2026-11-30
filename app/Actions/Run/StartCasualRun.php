@@ -11,6 +11,7 @@ use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\User;
 use App\Support\AnswerHash;
+use App\Support\Scoring;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,7 +54,9 @@ final class StartCasualRun
                 // time, and the client runs its own clock (R6.2).
                 'current_issued_at' => null,
                 'status' => RunStatus::InProgress,
-                'reached' => 0,
+                'score' => 0,
+                'max_score' => 0,
+                'correct_count' => 0,
                 'started_at' => now(),
             ]);
 
@@ -63,6 +66,18 @@ final class StartCasualRun
                     'mode' => $run->mode->value,
                     'question_count' => $questions->count(),
                     'seconds_per_question' => $quiz->seconds_per_question,
+
+                    /*
+                     * R12.2 — scored in the browser here, not just previewed:
+                     * casual mode has no round trip per answer (R6.2), so the
+                     * client computes points with these and the server
+                     * re-scores the whole log from the same constants on
+                     * submit. Both sides read `config/quiz.php`.
+                     */
+                    'points_per_question' => Scoring::max(),
+                    'correct_base_fraction' => Scoring::base(),
+                    'max_score' => Scoring::maxScore($questions->count()),
+
                     // The browser needs the salt to hash what the player
                     // clicks. This is what makes the answers readable to a
                     // determined user, and the spec accepts that.

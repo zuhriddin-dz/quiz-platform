@@ -28,8 +28,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $published_at
  * @property int $upvotes_count
  * @property int $runs_count
- * @property int $passes_count
- * @property int $reached_sum
+ * @property int $score_sum
+ * @property int $max_score_sum
  */
 class Quiz extends Model
 {
@@ -57,8 +57,8 @@ class Quiz extends Model
             'seconds_per_question' => 'integer',
             'upvotes_count' => 'integer',
             'runs_count' => 'integer',
-            'passes_count' => 'integer',
-            'reached_sum' => 'integer',
+            'score_sum' => 'integer',
+            'max_score_sum' => 'integer',
         ];
     }
 
@@ -184,7 +184,7 @@ class Quiz extends Model
 
     /**
      * Below 10 counted runs the quiz page shows "Not enough plays yet" instead
-     * of a pass rate (R7.4), and suggestions use a neutral 0.5 (R8.5).
+     * of a score (R7.4), and suggestions use a neutral 0.5 (R8.5).
      */
     public const MINIMUM_COUNTED_RUNS = 10;
 
@@ -194,27 +194,36 @@ class Quiz extends Model
     }
 
     /**
-     * Null until there are enough counted runs to mean anything.
+     * R12.4 — the average score as a FRACTION of what was available, 0..1.
+     *
+     * Divided by `max_score_sum` rather than by `runs_count × max_score`,
+     * because a quiz's question count is fixed at publish but a run records
+     * what IT was out of. Summing both sides keeps the ratio correct even
+     * across a duplicated-and-republished quiz with a different length.
+     *
+     * Null until there are enough counted runs to mean anything — this is
+     * what replaced `passRate()`, in the same range and with the same floor,
+     * which is why R8.4's suggestion weights did not have to change.
      */
-    public function passRate(): ?float
+    public function averageScoreFraction(): ?float
     {
-        if (! $this->hasEnoughRuns()) {
+        if (! $this->hasEnoughRuns() || $this->max_score_sum === 0) {
             return null;
         }
 
-        return $this->passes_count / $this->runs_count;
+        return $this->score_sum / $this->max_score_sum;
     }
 
     /**
-     * avg_reached = reached_sum / runs_count (spec §4).
+     * The average score in points, for display: "players average 71 of 100".
      */
-    public function averageReached(): ?float
+    public function averageScore(): ?float
     {
-        if (! $this->hasEnoughRuns()) {
+        if (! $this->hasEnoughRuns() || $this->runs_count === 0) {
             return null;
         }
 
-        return $this->reached_sum / $this->runs_count;
+        return $this->score_sum / $this->runs_count;
     }
 
     public function isOwnedBy(?User $user): bool

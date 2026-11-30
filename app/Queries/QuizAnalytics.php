@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * R9.1 to R9.3 — everything on the creator's stats page.
  *
  * ONE POPULATION, used by every number on the page: runs that actually
- * reached a verdict (passed or failed), excluding the creator's own.
+ * ran to the end, excluding the creator's own.
  *
  *   - Abandoned and in-progress runs are out. An abandoned run is not a play,
  *     and counting its answers would make the per-question totals exceed the
@@ -56,7 +56,7 @@ final class QuizAnalytics
     {
         return QuizRun::query()
             ->where('quiz_id', $quiz->id)
-            ->whereIn('status', [RunStatus::Passed->value, RunStatus::Failed->value])
+            ->where('status', RunStatus::Completed->value)
             // `user_id != creator` alone would drop guest runs, since NULL
             // compares to nothing in SQL.
             ->where(function (Builder $query) use ($quiz): void {
@@ -66,7 +66,7 @@ final class QuizAnalytics
     }
 
     /**
-     * R9.1 — runs, unique players, pass rate.
+     * R9.1 + R12.4 — runs, unique players, average score.
      *
      * "Unique players" counts distinct signed-in users PLUS distinct guest
      * tokens. Guests collapse into one ROW in the per-player table (R9.3), but
@@ -78,7 +78,13 @@ final class QuizAnalytics
     private function totals(Quiz $quiz): array
     {
         $runs = $this->countedRuns($quiz)->count();
-        $passes = $this->countedRuns($quiz)->where('status', RunStatus::Passed->value)->count();
+
+        // One aggregate rather than three round trips.
+        $scores = $this->countedRuns($quiz)
+            ->selectRaw('COALESCE(SUM(score), 0) as score_sum')
+            ->selectRaw('COALESCE(SUM(max_score), 0) as max_score_sum')
+            ->selectRaw('COALESCE(MAX(score), 0) as best_score')
+            ->first();
 
         $users = $this->countedRuns($quiz)
             ->whereNotNull('user_id')
@@ -90,19 +96,26 @@ final class QuizAnalytics
             ->distinct()
             ->count('guest_token');
 
+        $scoreSum = (int) $scores->score_sum;
+        $maxScoreSum = (int) $scores->max_score_sum;
+
         return [
             'runs' => $runs,
-            'passes' => $passes,
             'unique_players' => $users + $guests,
             'unique_users' => $users,
             'unique_guests' => $guests,
-            // Null rather than 0 with no runs: "0% pass rate" from no data is
-            // a lie, and the page shows a dash instead.
+            'best_score' => (int) $scores->best_score,
+            // Null rather than 0 with no runs: "players average 0" from no
+            // data is a lie, and the page shows a dash instead.
             //
             // Cast because PHP's `/` returns an INT when the division is
             // exact — 0/4 is int(0), not 0.0 — so without this the JSON type
             // changes depending on the data.
-            'pass_rate' => $runs === 0 ? null : (float) ($passes / $runs),
+            'average_score' => $runs === 0 ? null : (float) ($scoreSum / $runs),
+            // The 0..1 fraction, which is what a percentage is rendered from
+            // and what R12.5's suggestion term compares.
+            'average_score_fraction' => $maxScoreSum === 0 ? null : (float) ($scoreSum / $maxScoreSum),
+            'max_score' => $runs === 0 ? null : (int) round($maxScoreSum / $runs),
         ];
     }
 
@@ -137,7 +150,7 @@ final class QuizAnalytics
                  */
                 'answers' => $answers,
                 'correct' => (int) ($row->correct ?? 0),
-                // (float) for the same reason as `pass_rate`: exact division
+                // (float) for the same reason as `average_score`: exact division
                 // in PHP yields an int.
                 'correct_rate' => $answers === 0 ? null : (float) ((int) $row->correct / $answers),
                 'average_time_ms' => $row?->avg_time_ms === null ? null : (int) round((float) $row->avg_time_ms),
@@ -168,7 +181,7 @@ final class QuizAnalytics
             DB::table('run_answers')
                 ->join('quiz_runs', 'quiz_runs.id', '=', 'run_answers.quiz_run_id')
                 ->where('quiz_runs.quiz_id', $quiz->id)
-                ->whereIn('quiz_runs.status', [RunStatus::Passed->value, RunStatus::Failed->value])
+                ->where('quiz_runs.status', RunStatus::Completed->value)
                 ->where(function ($query) use ($quiz): void {
                     $query->whereNull('quiz_runs.user_id')
                         ->orWhere('quiz_runs.user_id', '!=', $quiz->user_id);
@@ -206,7 +219,7 @@ final class QuizAnalytics
         $rows = DB::table('run_answers')
             ->join('quiz_runs', 'quiz_runs.id', '=', 'run_answers.quiz_run_id')
             ->where('quiz_runs.quiz_id', $quiz->id)
-            ->whereIn('quiz_runs.status', [RunStatus::Passed->value, RunStatus::Failed->value])
+            ->where('quiz_runs.status', RunStatus::Completed->value)
             ->where(function ($query) use ($quiz): void {
                 $query->whereNull('quiz_runs.user_id')
                     ->orWhere('quiz_runs.user_id', '!=', $quiz->user_id);
@@ -258,17 +271,17 @@ final class QuizAnalytics
             ->where('quiz_id', $quiz->id)
             ->where('user_id', '!=', $quiz->user_id)
             ->with('user:id,name,avatar_url')
-            ->orderByDesc('passed')
-            ->orderByDesc('best_reached')
+            // Best score first: with no pass/fail, the leaderboard IS the
+            // ordering, so the creator sees who did best rather than who
+            // merely finished.
+            ->orderByDesc('best_score')
             ->orderByDesc('last_played_at')
             ->get()
             ->map(fn (QuizUserStat $stat): array => [
                 'name' => $stat->user->name,
                 'avatar_url' => $stat->user->avatar_url,
                 'attempts' => $stat->attempts,
-                'best_reached' => $stat->best_reached,
-                'passed' => $stat->passed,
-                'first_passed_at' => $stat->first_passed_at?->toDateString(),
+                'best_score' => $stat->best_score,
                 'last_played_at' => $stat->last_played_at->toDateString(),
             ])
             ->all();
@@ -296,10 +309,6 @@ final class QuizAnalytics
             return null;
         }
 
-        $passedRuns = $this->countedRuns($quiz)
-            ->whereNotNull('guest_token')
-            ->where('status', RunStatus::Passed->value);
-
         return [
             'name' => 'Guests',
             'players' => $this->countedRuns($quiz)
@@ -307,14 +316,12 @@ final class QuizAnalytics
                 ->distinct()
                 ->count('guest_token'),
             'attempts' => $attempts,
-            'best_reached' => (int) $this->countedRuns($quiz)
+            'best_score' => (int) $this->countedRuns($quiz)
                 ->whereNotNull('guest_token')
-                ->max('reached'),
-            'passes' => $passedRuns->count(),
-            'first_passed_at' => $this->countedRuns($quiz)
+                ->max('score'),
+            'last_played_at' => $this->countedRuns($quiz)
                 ->whereNotNull('guest_token')
-                ->where('status', RunStatus::Passed->value)
-                ->min('finished_at'),
+                ->max('finished_at'),
         ];
     }
 }

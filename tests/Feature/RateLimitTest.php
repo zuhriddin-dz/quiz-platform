@@ -169,7 +169,7 @@ it('does not throttle answering', function () {
             ->assertOk();
     }
 
-    expect($run->fresh()->status->value)->toBe('passed');
+    expect($run->fresh()->status->value)->toBe('completed');
 });
 
 it('does not throttle reading pages', function () {

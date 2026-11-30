@@ -28,7 +28,6 @@ function analyticsRun(
     Quiz $quiz,
     ?User $player,
     array $answers,
-    bool $passed = false,
     ?string $status = null,
 ): QuizRun {
     $run = $player === null
@@ -43,12 +42,12 @@ function analyticsRun(
             'is_correct' => $answer['correct'],
             'failure_reason' => $answer['reason'] ?? null,
             'time_ms' => $answer['time_ms'] ?? 1_000,
+            // Full marks for a correct answer, nothing otherwise. Fixed rather
+            // than time-scaled so the arithmetic in these assertions stays
+            // readable — the decay itself is tested in StrictTimingTest.
+            'points' => $answer['correct'] ? 20 : 0,
         ]);
     }
-
-    $reached = collect($answers)->where('correct', true)->count();
-
-    $run->reached = $reached;
 
     if ($status !== null) {
         // An abandoned run: set it directly, bypassing the bookkeeping.
@@ -59,9 +58,14 @@ function analyticsRun(
         return $run->fresh();
     }
 
-    $passed
-        ? app(FinishRun::class)->pass($run)
-        : app(FinishRun::class)->fail($run, FailureReason::WrongAnswer);
+    $correct = collect($answers)->where('correct', true)->count();
+
+    app(FinishRun::class)->complete(
+        $run,
+        score: $correct * 20,
+        maxScore: $quiz->questions()->count() * 20,
+        correctCount: $correct,
+    );
 
     return $run->fresh();
 }
@@ -80,27 +84,29 @@ it('counts runs, unique players and the pass rate', function () {
     $alice = User::factory()->create();
     $bob = User::factory()->create();
 
-    // Alice twice (one pass), Bob once, one guest once.
-    analyticsRun($quiz, $alice, [['question' => $question, 'correct' => true]], passed: true);
+    // Alice twice (one of them right), Bob once, one guest once.
+    analyticsRun($quiz, $alice, [['question' => $question, 'correct' => true]]);
     analyticsRun($quiz, $alice, [['question' => $question, 'correct' => false, 'chosen' => 1]]);
     analyticsRun($quiz, $bob, [['question' => $question, 'correct' => false, 'chosen' => 1]]);
     analyticsRun($quiz, null, [['question' => $question, 'correct' => false, 'chosen' => 2]]);
 
     $totals = analyticsFor($quiz)['totals'];
 
+    // One run scored 20 of 60; the other three scored nothing. 20 / 240.
     expect($totals['runs'])->toBe(4)
-        ->and($totals['passes'])->toBe(1)
-        ->and($totals['pass_rate'])->toBe(0.25)
+        ->and($totals['best_score'])->toBe(20)
+        ->and($totals['average_score'])->toBe(5.0)
+        ->and($totals['average_score_fraction'])->toBe(20 / 240)
         // Two users plus one guest token.
         ->and($totals['unique_players'])->toBe(3)
         ->and($totals['unique_users'])->toBe(2)
         ->and($totals['unique_guests'])->toBe(1);
 });
 
-it('reports a null pass rate rather than 0% with no runs', function () {
+it('reports a null average rather than 0 with no runs', function () {
     $quiz = Quiz::factory()->published()->withQuestions(3)->create();
 
-    expect(analyticsFor($quiz)['totals']['pass_rate'])->toBeNull()
+    expect(analyticsFor($quiz)['totals']['average_score'])->toBeNull()
         ->and(analyticsFor($quiz)['totals']['runs'])->toBe(0);
 });
 
@@ -109,15 +115,16 @@ it('excludes the creator’s own test runs', function () {
     $quiz = Quiz::factory()->for($creator)->published()->withQuestions(3)->create();
     $question = $quiz->questions->first();
 
-    analyticsRun($quiz, $creator, [['question' => $question, 'correct' => true]], passed: true);
+    analyticsRun($quiz, $creator, [['question' => $question, 'correct' => true]]);
     analyticsRun($quiz, User::factory()->create(), [
         ['question' => $question, 'correct' => false, 'chosen' => 1],
     ]);
 
     $totals = analyticsFor($quiz)['totals'];
 
+    // If the creator's correct run leaked in, the average would not be 0.
     expect($totals['runs'])->toBe(1)
-        ->and($totals['passes'])->toBe(0)
+        ->and($totals['average_score'])->toBe(0.0)
         ->and($totals['unique_players'])->toBe(1);
 });
 
@@ -125,7 +132,7 @@ it('excludes abandoned and in-progress runs', function () {
     $quiz = Quiz::factory()->published()->withQuestions(3)->create();
     $question = $quiz->questions->first();
 
-    analyticsRun($quiz, User::factory()->create(), [['question' => $question, 'correct' => true]], passed: true);
+    analyticsRun($quiz, User::factory()->create(), [['question' => $question, 'correct' => true]]);
 
     // Abandoned, with a real answer row attached.
     analyticsRun(
@@ -173,7 +180,7 @@ it('reports the correct rate per question', function () {
         ->and($questions[1]['correct_rate'])->toBe(0.0);
 });
 
-it('shows how many players reached each question', function () {
+it('shows how many players answered each question', function () {
     // Without this count a 100% rate on a late question is misleading.
     $quiz = Quiz::factory()->published()->withQuestions(3)->create();
     [$first, $second, $third] = $quiz->questions->all();
@@ -182,7 +189,7 @@ it('shows how many players reached each question', function () {
         ['question' => $first, 'correct' => true],
         ['question' => $second, 'correct' => true],
         ['question' => $third, 'correct' => true],
-    ], passed: true);
+    ]);
 
     foreach (range(1, 5) as $ignored) {
         analyticsRun($quiz, User::factory()->create(), [
@@ -264,7 +271,7 @@ it('reports no most-picked wrong option when every answer was correct', function
 
     analyticsRun($quiz, User::factory()->create(), [
         ['question' => $quiz->questions->first(), 'correct' => true],
-    ], passed: true);
+    ]);
 
     expect(analyticsFor($quiz)['questions'][0]['most_picked_wrong_option'])->toBeNull();
 });
@@ -319,16 +326,15 @@ it('lists each signed-in player with attempts, best and first pass', function ()
     $alice = User::factory()->create(['name' => 'Alice']);
 
     analyticsRun($quiz, $alice, [['question' => $question, 'correct' => false, 'chosen' => 1]]);
-    analyticsRun($quiz, $alice, [['question' => $question, 'correct' => true]], passed: true);
+    analyticsRun($quiz, $alice, [['question' => $question, 'correct' => true]]);
 
     $players = analyticsFor($quiz)['players'];
 
     expect($players)->toHaveCount(1)
         ->and($players[0]['name'])->toBe('Alice')
         ->and($players[0]['attempts'])->toBe(2)
-        ->and($players[0]['best_reached'])->toBe(1)
-        ->and($players[0]['passed'])->toBeTrue()
-        ->and($players[0]['first_passed_at'])->not->toBeNull();
+        // Best of the two runs: 0 and 20.
+        ->and($players[0]['best_score'])->toBe(20);
 });
 
 it('leaves the creator out of the player table', function () {
@@ -336,7 +342,7 @@ it('leaves the creator out of the player table', function () {
     $quiz = Quiz::factory()->for($creator)->published()->withQuestions(3)->create();
     $question = $quiz->questions->first();
 
-    analyticsRun($quiz, $creator, [['question' => $question, 'correct' => true]], passed: true);
+    analyticsRun($quiz, $creator, [['question' => $question, 'correct' => true]]);
     analyticsRun($quiz, User::factory()->create(['name' => 'Player']), [
         ['question' => $question, 'correct' => false, 'chosen' => 1],
     ]);
@@ -362,8 +368,7 @@ it('groups every guest into one row', function () {
     expect($guests['name'])->toBe('Guests')
         ->and($guests['attempts'])->toBe(4)
         ->and($guests['players'])->toBe(4)
-        ->and($guests['best_reached'])->toBe(1)
-        ->and($guests['passes'])->toBe(0);
+        ->and($guests['best_score'])->toBe(20);
 });
 
 it('omits the guests row entirely when no guest has finished', function () {
@@ -376,18 +381,17 @@ it('omits the guests row entirely when no guest has finished', function () {
     expect(analyticsFor($quiz)['guests'])->toBeNull();
 });
 
-it('records a guest pass in the grouped row', function () {
+it('records a guest best score in the grouped row', function () {
     $quiz = Quiz::factory()->published()->withQuestions(1)->create();
 
     analyticsRun($quiz, null, [
         ['question' => $quiz->questions->first(), 'correct' => true],
-    ], passed: true);
+    ]);
 
     $guests = analyticsFor($quiz)['guests'];
 
-    expect($guests['passes'])->toBe(1)
-        ->and($guests['best_reached'])->toBe(1)
-        ->and($guests['first_passed_at'])->not->toBeNull();
+    expect($guests['best_score'])->toBe(20)
+        ->and($guests['last_played_at'])->not->toBeNull();
 });
 
 // --------------------------------------------------------------- R9.4, R9.5
@@ -416,7 +420,7 @@ it('keeps analytics fully available after unpublishing', function () {
 
     analyticsRun($quiz, User::factory()->create(), [
         ['question' => $question, 'correct' => true],
-    ], passed: true);
+    ]);
 
     $this->actingAs($creator)->post(route('studio.quizzes.unpublish', $quiz));
 
@@ -427,7 +431,7 @@ it('keeps analytics fully available after unpublishing', function () {
 
     expect($props['quiz']['status'])->toBe('unpublished')
         ->and($props['analytics']['totals']['runs'])->toBe(1)
-        ->and($props['analytics']['totals']['passes'])->toBe(1)
+        ->and($props['analytics']['totals']['best_score'])->toBe(20)
         ->and($props['analytics']['players'])->toHaveCount(1);
 });
 
@@ -476,9 +480,7 @@ it('never leaks a player’s email', function () {
         'name',
         'avatar_url',
         'attempts',
-        'best_reached',
-        'passed',
-        'first_passed_at',
+        'best_score',
         'last_played_at',
     ]);
 });

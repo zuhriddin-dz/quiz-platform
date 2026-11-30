@@ -53,15 +53,14 @@ const props = defineProps<{
     stats?: {
         has_enough_runs: boolean;
         minimum_runs: number;
-        pass_rate: number | null;
-        average_reached: number | null;
+        average_score: number | null;
+        average_score_fraction: number | null;
+        max_score: number;
         runs_count: number;
     };
     your_stats?: {
         attempts: number;
-        best_reached: number;
-        passed: boolean;
-        first_passed_at: string | null;
+        best_score: number;
     } | null;
     can_vote?: boolean;
     has_voted?: boolean;
@@ -106,11 +105,25 @@ const questionNumber = computed(() => (isCasual ? casual!.questionNumber.value :
 
 const questionCount = computed(() => (isCasual ? casual!.questionCount.value : strict!.questionCount.value));
 
+/**
+ * R12.3 — the option the player just picked wrongly, marked during `feedback`.
+ *
+ * It comes from the per-answer outcome now rather than from the run's result,
+ * because a wrong answer is no longer the end of the run — it is one question
+ * among several, and the mark has to clear before the next one.
+ */
 const wrongIndex = computed<number | null>(() => {
     if (isCasual) return casual!.wrongIndex.value;
 
-    return strict!.result.value?.verdict === 'failed' ? strict!.result.value.chosen_displayed_index : null;
+    const outcome = strict!.outcome.value;
+
+    return outcome && !outcome.correct ? outcome.chosen_displayed_index : null;
 });
+
+/** What the last answer earned, for the between-questions line. */
+const outcome = computed(() => (isCasual ? casual!.outcome.value : strict!.outcome.value));
+
+const score = computed(() => (isCasual ? casual!.score.value : strict!.score.value));
 
 const start = (): void => void active.value.start();
 const choose = (index: number): void => active.value.choose(index);
@@ -124,7 +137,7 @@ const exitRun = (): void => {
     active.value.phase.value = 'idle';
 };
 
-const showOptions = computed(() => options.value.length > 0 && ['question', 'checking', 'failed'].includes(phase.value));
+const showOptions = computed(() => options.value.length > 0 && ['question', 'checking', 'feedback'].includes(phase.value));
 
 /** R6.2 — casual has no checking state, so this is always false there. */
 const isChecking = computed(() => phase.value === 'checking');
@@ -147,14 +160,20 @@ watch(phase, (now, before) => {
         return;
     }
 
-    if (now === 'passed') {
-        sound.playWin();
+    /*
+     * R10.2 — one sound at the END of the run, not one per answer. A win or
+     * fail noise on every question would be relentless at 2-10 seconds each,
+     * and the result screen is where the outcome actually lands.
+     */
+    if (now === 'finished') {
+        const result = active.value.result.value;
+        const perfect = result !== null && result.correct_count === result.question_count;
 
-        return;
-    }
-
-    if (now === 'failed') {
-        sound.playFail();
+        if (perfect) {
+            sound.playWin();
+        } else {
+            sound.playFail();
+        }
 
         return;
     }
@@ -186,13 +205,15 @@ const toggleVote = (): void => {
     );
 };
 
-/** R7.4 — whole percents; there is no difficulty label. */
-const passRatePercent = computed(() =>
-    props.stats?.pass_rate === null || props.stats?.pass_rate === undefined ? null : Math.round(props.stats.pass_rate * 100),
+/** R7.4 + R12.4 — whole percents; there is no difficulty label. */
+const averageScorePercent = computed(() =>
+    props.stats?.average_score_fraction === null || props.stats?.average_score_fraction === undefined
+        ? null
+        : Math.round(props.stats.average_score_fraction * 100),
 );
 
-const averageReached = computed(() =>
-    props.stats?.average_reached === null || props.stats?.average_reached === undefined ? null : props.stats.average_reached.toFixed(1),
+const averageScore = computed(() =>
+    props.stats?.average_score === null || props.stats?.average_score === undefined ? null : Math.round(props.stats.average_score),
 );
 
 const onKeydown = (event: KeyboardEvent): void => {
@@ -308,8 +329,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <h2 class="label-eyebrow mb-3">How players do</h2>
 
                 <div v-if="stats.has_enough_runs" class="space-y-1">
-                    <p class="font-display text-2xl tabular-nums">{{ passRatePercent }}%</p>
-                    <p class="text-text-muted text-sm">pass rate · {{ averageReached }} of {{ quiz.question_count }} reached on average</p>
+                    <p class="font-display text-2xl tabular-nums">
+                        {{ averageScore }}<span class="text-text-muted text-lg"> / {{ stats.max_score }}</span>
+                    </p>
+                    <p class="text-text-muted text-sm tabular-nums">average score · {{ averageScorePercent }}%</p>
                 </div>
 
                 <p v-else class="text-text-muted text-sm">Not enough plays yet.</p>
@@ -319,11 +342,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <h2 class="label-eyebrow mb-3">Your stats</h2>
 
                 <div class="space-y-1">
-                    <p class="font-display text-2xl tabular-nums">{{ your_stats.best_reached }}/{{ quiz.question_count }}</p>
-                    <p class="text-text-muted text-sm">best · {{ your_stats.attempts }} attempt{{ your_stats.attempts === 1 ? '' : 's' }}</p>
-                    <p v-if="your_stats.passed" class="text-success-text text-sm">
-                        Passed<span v-if="your_stats.first_passed_at"> on {{ your_stats.first_passed_at }}</span>
+                    <p class="font-display text-2xl tabular-nums">
+                        {{ your_stats.best_score }}<span class="text-text-muted text-lg"> / {{ stats?.max_score }}</span>
                     </p>
+                    <p class="text-text-muted text-sm">best · {{ your_stats.attempts }} attempt{{ your_stats.attempts === 1 ? '' : 's' }}</p>
                 </div>
             </section>
         </div>
@@ -351,7 +373,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         >
             <!-- The timer is the brightest, widest thing on screen. It freezes
                  during 'checking', which is the honest thing to show (R5.8). -->
-            <div v-if="phase === 'question' || phase === 'checking'" class="bg-surface-sunken fixed inset-x-0 top-0 h-1">
+            <div v-if="['question', 'checking', 'feedback'].includes(phase)" class="bg-surface-sunken fixed inset-x-0 top-0 h-1">
                 <div class="bg-accent h-full transition-[width] duration-100 ease-linear" :style="{ width: `${timer.fraction.value * 100}%` }" />
             </div>
 
@@ -359,8 +381,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <div class="text-text-muted mb-10 flex items-baseline justify-between text-xs">
                     <span class="truncate">{{ quiz.title }}</span>
 
-                    <span v-if="phase === 'question' || phase === 'checking'" class="tabular-nums">
+                    <span v-if="['question', 'checking', 'feedback'].includes(phase)" class="tabular-nums">
                         {{ questionNumber }} / {{ questionCount }}
+                        <!-- R12.2 — the score is visible while playing, because
+                             points depend on speed and a player who cannot see
+                             it accumulating has no reason to hurry. -->
+                        <span class="text-text ms-3 font-medium tabular-nums">{{ score }} pts</span>
                         <span class="text-text-muted ms-3">
                             {{ isChecking ? 'checking…' : `${timer.secondsLeft.value}s` }}
                         </span>
@@ -370,14 +396,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <Countdown v-if="phase === 'countdown'" :value="countdown" />
 
                 <div v-else class="flex flex-1 flex-col justify-center">
-                    <!-- Kept on the fail screen too: the options stay visible
-                         so you can see what you picked, and four answers with
-                         no question above them is a riddle. It dims rather
-                         than disappears, so the result is what draws the eye. -->
+                    <!-- Kept during feedback: the options stay visible so you
+                         can see what you picked, and four answers with no
+                         question above them is a riddle. It dims rather than
+                         disappears, so the points line draws the eye. -->
                     <p
                         v-if="showOptions"
                         class="font-display mb-10 text-center text-2xl leading-snug transition-opacity sm:text-3xl"
-                        :class="phase === 'failed' ? 'opacity-60' : ''"
+                        :class="phase === 'feedback' ? 'opacity-60' : ''"
                     >
                         {{ prompt }}
                     </p>
@@ -390,6 +416,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         :wrong-index="wrongIndex"
                         @choose="choose"
                     />
+
+                    <!--
+                        R12.3 — what the answer just earned. `aria-live` sits on
+                        a region that is always rendered, with only its TEXT
+                        swapping, because a live region inserted at the same
+                        moment as its content is not reliably announced.
+                    -->
+                    <p v-if="showOptions" class="mt-8 min-h-8 text-center text-lg font-medium" aria-live="polite">
+                        <template v-if="phase === 'feedback' && outcome">
+                            <span :class="outcome.correct ? 'text-success-text' : 'text-danger-text'">
+                                {{
+                                    outcome.correct
+                                        ? 'Correct'
+                                        : outcome.failure_reason === 'timeout'
+                                          ? "Time's up"
+                                          : outcome.failure_reason === 'focus_lost'
+                                            ? 'Tab left'
+                                            : 'Wrong'
+                                }}
+                            </span>
+                            <span class="text-text ms-2 tabular-nums">+{{ outcome.points }}</span>
+                        </template>
+                    </p>
 
                     <RunResult v-if="result" :result="result" class="mt-10" @retry="start" @exit="exitRun" />
                 </div>

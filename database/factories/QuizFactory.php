@@ -107,13 +107,20 @@ class QuizFactory extends Factory
     /**
      * Counters as they would stand after real play. Useful for the 10-run
      * floor on public stats (R7.4) and for suggestion scoring (R8.5).
+     *
+     * `$averageFraction` is what players average, 0..1 — the value R12.5's
+     * suggestion term compares. Expressed that way rather than as a points
+     * total because every caller is really saying "players do well / badly on
+     * this one", and the points follow from the question count.
      */
-    public function withStats(int $runs, int $passes, ?int $reachedSum = null): static
+    public function withStats(int $runs, float $averageFraction = 0.5, int $maxScorePerRun = 100): static
     {
+        $maxSum = $runs * $maxScorePerRun;
+
         return $this->state(fn (): array => [
             'runs_count' => $runs,
-            'passes_count' => $passes,
-            'reached_sum' => $reachedSum ?? $runs * 3,
+            'score_sum' => (int) round($maxSum * $averageFraction),
+            'max_score_sum' => $maxSum,
         ]);
     }
 

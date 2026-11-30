@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Quiz;
 use App\Models\QuizUserStat;
 use App\Queries\SuggestedQuizzes;
+use App\Support\Scoring;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,8 +79,9 @@ final class QuizPageController
             'stats' => [
                 'has_enough_runs' => $quiz->hasEnoughRuns(),
                 'minimum_runs' => Quiz::MINIMUM_COUNTED_RUNS,
-                'pass_rate' => $quiz->passRate(),
-                'average_reached' => $quiz->averageReached(),
+                'average_score' => $quiz->averageScore(),
+                'average_score_fraction' => $quiz->averageScoreFraction(),
+                'max_score' => Scoring::maxScore($quiz->questions()->count()),
                 'runs_count' => $quiz->runs_count,
             ],
 
@@ -120,9 +122,7 @@ final class QuizPageController
 
         return [
             'attempts' => $stat->attempts,
-            'best_reached' => $stat->best_reached,
-            'passed' => $stat->passed,
-            'first_passed_at' => $stat->first_passed_at?->toDateString(),
+            'best_score' => $stat->best_score,
         ];
     }
 }

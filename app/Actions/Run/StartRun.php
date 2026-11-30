@@ -6,11 +6,11 @@ namespace App\Actions\Run;
 
 use App\Enums\QuizMode;
 use App\Enums\RunStatus;
-use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\QuizRun;
 use App\Models\User;
 use App\Support\QuestionPayload;
+use App\Support\Scoring;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,7 +65,9 @@ final class StartRun
                 // Step 4.
                 'current_issued_at' => now(),
                 'status' => RunStatus::InProgress,
-                'reached' => 0,
+                'score' => 0,
+                'max_score' => 0,
+                'correct_count' => 0,
                 'started_at' => now(),
             ]);
 
@@ -77,6 +79,18 @@ final class StartRun
                     'mode' => $run->mode->value,
                     'question_count' => count($questionOrder),
                     'seconds_per_question' => $quiz->seconds_per_question,
+
+                    /*
+                     * R12.2 — the scoring constants travel with the run, so the
+                     * browser can show points the instant an answer lands and
+                     * show the SAME number the server will store. Sent rather
+                     * than retyped in TypeScript because `config/quiz.php` is
+                     * the one place the rule's numbers live, and two copies of
+                     * a formula drift.
+                     */
+                    'points_per_question' => Scoring::max(),
+                    'correct_base_fraction' => Scoring::base(),
+                    'max_score' => Scoring::maxScore(count($questionOrder)),
                 ],
                 // Step 3 — one question, and QuestionPayload guarantees it
                 // carries no answer data.

@@ -13,7 +13,7 @@ use App\Models\Quiz;
  * two lists cannot drift into showing different things about the same quiz.
  *
  * Note what it does NOT include: no pass rate, no difficulty label, no
- * average reached. The spec's card is deliberately plain — counts and badges
+ * average score. The spec's card is deliberately plain — counts and badges
  * only — and §7 says outright there is no difficulty label anywhere.
  *
  * The creator's name and avatar are public (R1.4); the email never appears.

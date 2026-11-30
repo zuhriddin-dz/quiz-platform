@@ -1,19 +1,33 @@
 import { useFocusGuard } from '@/composables/useFocusGuard';
 import { useRunTimer } from '@/composables/useRunTimer';
-import type { AnswerVerdict, FailedVerdict, PassedVerdict, PlayPhase, PlayQuestion, StartedRun } from '@/types/play';
+import type { AnswerOutcome, AnswerVerdict, FinishedVerdict, PlayPhase, PlayQuestion, StartedRun } from '@/types/play';
 import { computed, ref } from 'vue';
 
 /**
  * The strict-mode state machine, in one place.
  *
- *   idle -> countdown -> question -> checking -> question -> ... -> passed|failed
+ *   idle -> countdown -> question -> checking -> feedback -> question
+ *                                                            -> ... -> finished
  *
  * Every transition is here rather than in the component, because the rules
  * that make strict mode fair are transitions: the timer pauses on `checking`,
- * focus loss is only fatal on `question`, and exactly one answer may be sent
- * per question.
+ * focus only costs the question during `question`, and exactly one answer may
+ * be sent per question.
+ *
+ * R12.1 removed the branch that ended a run on a wrong answer. `feedback` is
+ * what replaced it: sudden death never needed the phase, because there was
+ * nothing after a wrong answer to return to.
  */
 const COUNTDOWN_FROM = 3;
+
+/**
+ * How long "Correct +18" is held before the next question.
+ *
+ * Short on purpose. A question lasts 2-10 seconds, so a feedback pause that
+ * reads as generous in isolation is an interruption here; this is long enough
+ * to read two words and a number, and no longer.
+ */
+const FEEDBACK_MS = 1100;
 
 export function useStrictRun(quizUlid: string) {
     const phase = ref<PlayPhase>('idle');
@@ -23,10 +37,25 @@ export function useStrictRun(quizUlid: string) {
     const question = ref<PlayQuestion | null>(null);
     const questionCount = ref(0);
     const secondsPerQuestion = ref(0);
-    const reached = ref(0);
+    const score = ref(0);
+    const maxScore = ref(0);
 
-    const result = ref<PassedVerdict | FailedVerdict | null>(null);
+    /** R12.3 — what the last answer earned, shown during `feedback`. */
+    const outcome = ref<AnswerOutcome | null>(null);
+
+    const result = ref<FinishedVerdict | null>(null);
     const error = ref<string | null>(null);
+
+    /** Cleared on every transition out of feedback, so a fast exit cannot
+     *  leave a timer that shows the next question on a finished run. */
+    let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearFeedback = (): void => {
+        if (feedbackTimer !== null) {
+            clearTimeout(feedbackTimer);
+            feedbackTimer = null;
+        }
+    };
 
     /**
      * One answer per question, enforced here rather than by disabling buttons:
@@ -39,7 +68,7 @@ export function useStrictRun(quizUlid: string) {
         void submit({ reason: 'timeout' });
     });
 
-    // R5.7 — fatal only while a question is showing and its timer runs.
+    // R5.7 — only costs the question while one is showing and its timer runs.
     useFocusGuard(
         () => phase.value === 'question' && timer.running.value,
         () => void submit({ reason: 'focus_lost' }),
@@ -95,13 +124,16 @@ export function useStrictRun(quizUlid: string) {
     };
 
     const start = async (): Promise<void> => {
-        if (phase.value === 'countdown' || phase.value === 'question' || phase.value === 'checking') {
+        if (['countdown', 'question', 'checking', 'feedback'].includes(phase.value)) {
             return;
         }
 
         error.value = null;
         result.value = null;
-        reached.value = 0;
+        outcome.value = null;
+        score.value = 0;
+        maxScore.value = 0;
+        clearFeedback();
 
         try {
             // Started BEFORE the countdown, so the first question is already
@@ -113,6 +145,9 @@ export function useStrictRun(quizUlid: string) {
             runId.value = started.run.id;
             questionCount.value = started.run.question_count;
             secondsPerQuestion.value = started.run.seconds_per_question;
+            // Known before the first answer, so the score reads "0 / 100"
+            // during question one rather than "0 / 0".
+            maxScore.value = started.run.max_score;
 
             await runCountdown();
 
@@ -141,17 +176,44 @@ export function useStrictRun(quizUlid: string) {
         try {
             const verdict = await post<AnswerVerdict>(`/runs/${runId.value}/answers`, body);
 
-            reached.value = verdict.reached;
+            score.value = verdict.score;
+            maxScore.value = verdict.max_score;
 
-            if (verdict.verdict === 'correct') {
-                showQuestion(verdict.question);
+            timer.stop();
+
+            // R12.3 — show what this answer earned before moving on, whether
+            // it was right or wrong. The server never sends the correct
+            // option (R5.4), so there is nothing here to reveal.
+            outcome.value = {
+                correct: verdict.correct,
+                points: verdict.points,
+                failure_reason: verdict.failure_reason,
+                chosen_displayed_index: verdict.chosen_displayed_index,
+            };
+
+            if (verdict.verdict === 'finished') {
+                result.value = verdict;
+                phase.value = 'finished';
 
                 return;
             }
 
-            timer.stop();
-            result.value = verdict;
-            phase.value = verdict.verdict === 'passed' ? 'passed' : 'failed';
+            phase.value = 'feedback';
+
+            const next = verdict.question;
+
+            clearFeedback();
+            feedbackTimer = setTimeout(() => {
+                feedbackTimer = null;
+
+                // The player may have left the run while this was pending.
+                if (phase.value !== 'feedback') {
+                    return;
+                }
+
+                outcome.value = null;
+                showQuestion(next);
+            }, FEEDBACK_MS);
         } catch {
             // The answer may or may not have landed. Re-asking would risk
             // answering the NEXT question by accident, so stop and say so.
@@ -165,7 +227,7 @@ export function useStrictRun(quizUlid: string) {
         void submit({ displayed_index: displayedIndex });
     };
 
-    const isPlaying = computed(() => phase.value === 'question' || phase.value === 'checking');
+    const isPlaying = computed(() => ['question', 'checking', 'feedback'].includes(phase.value));
 
     return {
         phase,
@@ -173,12 +235,15 @@ export function useStrictRun(quizUlid: string) {
         question,
         questionCount,
         secondsPerQuestion,
-        reached,
+        score,
+        maxScore,
+        outcome,
         result,
         error,
         isPlaying,
         timer,
         start,
         choose,
+        clearFeedback,
     };
 }

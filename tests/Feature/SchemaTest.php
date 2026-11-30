@@ -151,8 +151,8 @@ it('keeps one stats row per user per quiz', function () {
 })->throws(QueryException::class);
 
 it('hides public stats until there are ten counted runs', function () {
-    $thin = Quiz::factory()->published()->withStats(runs: 9, passes: 3)->create();
-    $thick = Quiz::factory()->published()->withStats(runs: 20, passes: 5, reachedSum: 60)->create();
+    $thin = Quiz::factory()->published()->withStats(runs: 9, averageFraction: 0.33)->create();
+    $thick = Quiz::factory()->published()->withStats(runs: 20, averageFraction: 0.25)->create();
 
     expect($thin->hasEnoughRuns())->toBeFalse()
         ->and($thin->passRate())->toBeNull()

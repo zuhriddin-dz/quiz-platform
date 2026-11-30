@@ -42,34 +42,31 @@ it('shows nobody else’s history', function () {
         ->toHaveCount(0);
 });
 
-it('shows status, attempts, best and first passed', function () {
+it('shows status, attempts and best score', function () {
     $player = User::factory()->create();
     $quiz = Quiz::factory()->published()->withQuestions(8)->create();
 
-    QuizUserStat::factory()->for($player)->for($quiz)->passed(8)->create(['attempts' => 4]);
+    QuizUserStat::factory()->for($player)->for($quiz)->scored(84)->create(['attempts' => 4]);
 
     $play = $this->actingAs($player)->get(route('plays'))->viewData('page')['props']['plays'][0];
 
-    expect($play['passed'])->toBeTrue()
+    expect($play['best_score'])->toBe(84)
         ->and($play['attempts'])->toBe(4)
-        ->and($play['best_reached'])->toBe(8)
         ->and($play['question_count'])->toBe(8)
-        ->and($play['first_passed_at'])->not->toBeNull()
         ->and($play['is_playable'])->toBeTrue();
 });
 
-it('shows an attempted but unpassed quiz as replayable', function () {
+it('shows an attempted quiz as replayable', function () {
     $player = User::factory()->create();
     $quiz = Quiz::factory()->published()->withQuestions(5)->create();
 
     QuizUserStat::factory()->for($player)->for($quiz)->create([
-        'attempts' => 3, 'best_reached' => 2, 'passed' => false,
+        'attempts' => 3, 'best_score' => 40,
     ]);
 
     $play = $this->actingAs($player)->get(route('plays'))->viewData('page')['props']['plays'][0];
 
-    expect($play['passed'])->toBeFalse()
-        ->and($play['first_passed_at'])->toBeNull()
+    expect($play['best_score'])->toBe(40)
         ->and($play['is_playable'])->toBeTrue();
 });
 
@@ -80,7 +77,7 @@ it('marks an unpublished quiz unavailable while keeping its numbers', function (
     $quiz = Quiz::factory()->unpublished()->withQuestions(5)->create(['title' => 'Withdrawn']);
 
     QuizUserStat::factory()->for($player)->for($quiz)->create([
-        'attempts' => 7, 'best_reached' => 4,
+        'attempts' => 7, 'best_score' => 60,
     ]);
 
     $play = $this->actingAs($player)->get(route('plays'))->viewData('page')['props']['plays'][0];
@@ -90,7 +87,7 @@ it('marks an unpublished quiz unavailable while keeping its numbers', function (
         ->and($play['is_playable'])->toBeFalse()
         // ...but nothing is lost.
         ->and($play['attempts'])->toBe(7)
-        ->and($play['best_reached'])->toBe(4);
+        ->and($play['best_score'])->toBe(60);
 });
 
 it('keeps the creator’s own draft replayable in their history', function () {

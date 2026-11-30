@@ -18,9 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int $quiz_id
  * @property int $attempts
- * @property int $best_reached
- * @property bool $passed
- * @property Carbon|null $first_passed_at
+ * @property int $best_score
+ * @property int $max_score
  * @property Carbon $last_played_at
  */
 class QuizUserStat extends Model
@@ -35,9 +34,8 @@ class QuizUserStat extends Model
         'user_id',
         'quiz_id',
         'attempts',
-        'best_reached',
-        'passed',
-        'first_passed_at',
+        'best_score',
+        'max_score',
         'last_played_at',
     ];
 
@@ -45,9 +43,8 @@ class QuizUserStat extends Model
     {
         return [
             'attempts' => 'integer',
-            'best_reached' => 'integer',
-            'passed' => 'boolean',
-            'first_passed_at' => 'datetime',
+            'best_score' => 'integer',
+            'max_score' => 'integer',
             'last_played_at' => 'datetime',
         ];
     }

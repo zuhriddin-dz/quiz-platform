@@ -24,17 +24,49 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Scoring
+    |--------------------------------------------------------------------------
+    |
+    | R12.2 — a run plays to the end and is scored. The rule itself lives in
+    | `App\Support\Scoring`, which is the only place it is written:
+    |
+    |     points = round(MAX * (BASE + (1 - BASE) * remaining))
+    |
+    | `correct_base_fraction` is what a correct answer is worth with no time
+    | left, as a fraction of the maximum. At 0.70, a right answer at the buzzer
+    | scores 14 of 20 and an instant one scores 20.
+    |
+    | Setting it to 0 would make a correct answer at the deadline worth exactly
+    | as much as a wrong one, which is why it is not 0. Setting it to 1 removes
+    | the speed bonus entirely and turns the quiz back into a pure correctness
+    | test — which is a legitimate configuration, just not this product.
+    |
+    */
+
+    'scoring' => [
+        'points_per_question' => (int) env('QUIZ_POINTS_PER_QUESTION', 20),
+        'correct_base_fraction' => (float) env('QUIZ_CORRECT_BASE', 0.70),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Suggestions
     |--------------------------------------------------------------------------
     |
     | R8.4 — the score, with its weights in config as the spec requires:
     |
     |     score = w_author * (same creator ? 1 : 0)
-    |            + w_stats  * (1 - |pass_rate_a - pass_rate_b|)
+    |            + w_stats  * (1 - |avg_score_a - avg_score_b|)
     |            + w_votes  * log10(1 + upvotes_count)
     |
+    | R12.5 — the stats term compares AVERAGE SCORE as a fraction of the
+    | maximum, where it used to compare pass rate. Phase 12 removed passing
+    | entirely, and average score is the same measurement in the same 0..1
+    | range: "quizzes people do about as well on as they do on this one". The
+    | weights, the formula and the per-creator cap are untouched.
+    |
     | `neutral_stats_term` is R8.5: when either quiz has fewer than 10 counted
-    | runs there is no meaningful pass rate to compare, so the term takes this
+    | runs there is no meaningful average to compare, so the term takes this
     | value rather than being guessed or dropped.
     |
     */
