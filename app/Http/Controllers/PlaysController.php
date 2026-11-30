@@ -44,8 +44,6 @@ final class PlaysController
                         'name' => $quiz->creator->name,
                         'avatar_url' => $quiz->creator->avatar_url,
                     ],
-                    'mode' => $quiz->mode->value,
-                    'mode_label' => $quiz->mode->label(),
                     'question_count' => $quiz->questions()->count(),
 
                     // R7.6 + R12.4 — status, attempts, best score.

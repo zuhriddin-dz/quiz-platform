@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Studio;
 
 use App\Actions\Quiz\GenerateDraft;
-use App\Enums\QuizMode;
 use App\Exceptions\QuizGenerationException;
 use App\Http\Requests\Studio\GenerateQuizRequest;
 use App\Services\Ai\QuizGenerator;
@@ -45,13 +44,6 @@ final class QuizGeneratorController
         $generation = config('openai.generation');
 
         return Inertia::render('studio/Generate', [
-            'modes' => array_map(
-                static fn (QuizMode $mode): array => [
-                    'value' => $mode->value,
-                    'label' => $mode->label(),
-                ],
-                QuizMode::cases(),
-            ),
             'limits' => [
                 'default_questions' => $generation['default_questions'],
                 'min_questions' => $generation['min_questions'],
@@ -115,7 +107,6 @@ final class QuizGeneratorController
         $quiz = $generateDraft->handle(
             user: $request->user(),
             draft: $draft,
-            mode: QuizMode::from($request->validated('mode')),
             secondsPerQuestion: (int) $request->validated('seconds_per_question'),
         );
 

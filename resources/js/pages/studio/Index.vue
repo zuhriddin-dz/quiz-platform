@@ -19,7 +19,6 @@ type StudioQuiz = {
     title: string;
     status: 'draft' | 'published' | 'unpublished';
     status_label: string;
-    mode_label: string;
     is_listed: boolean;
     seconds_per_question: number;
     questions_count: number;
@@ -178,7 +177,6 @@ const destroy = (quiz: StudioQuiz): void => {
                                 {{ quiz.is_listed ? 'Listed' : 'Unlisted' }}
                             </span>
 
-                            <span>{{ quiz.mode_label }}</span>
                             <span>{{ quiz.questions_count }} questions</span>
                             <span>{{ quiz.seconds_per_question }}s each</span>
                             <span v-if="quiz.status !== 'draft'">{{ quiz.runs_count }} plays</span>
@@ -263,7 +261,7 @@ const destroy = (quiz: StudioQuiz): void => {
                 <h2 id="publish-title" class="text-lg font-semibold">Publish “{{ publishing.title }}”</h2>
 
                 <p class="text-text-muted mt-2 text-sm">
-                    Once published, the questions, options, timer and mode are fixed permanently. To change anything later, duplicate it as a draft.
+                    Once published, the questions, options and timer are fixed permanently. To change anything later, duplicate it as a draft.
                 </p>
 
                 <fieldset class="mt-5 space-y-3">

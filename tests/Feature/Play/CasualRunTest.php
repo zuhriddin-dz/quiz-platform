@@ -17,7 +17,7 @@ function casualQuiz(int $questions = 5, int $timer = 5): Quiz
 {
     return Quiz::factory()
         ->published()
-        ->casual()
+        
         ->withQuestions($questions)
         ->create(['seconds_per_question' => $timer]);
 }
@@ -43,7 +43,6 @@ it('returns every question with options in original order', function () {
         ->json();
 
     expect($json['questions'])->toHaveCount(5)
-        ->and($json['run']['mode'])->toBe('casual')
         ->and($json['run']['salt'])->toBeString();
 
     $first = $quiz->questions->first();
@@ -101,9 +100,9 @@ it('stores no option permutation for a casual run', function () {
 
     $run = QuizRun::sole();
 
-    expect($run->option_orders)->toBeNull()
-        ->and($run->salt)->not->toBeNull()
-        ->and($run->current_issued_at)->toBeNull();
+    // The server stores the salt and nothing about display order: the
+    // browser shuffles its own copy and maps back when it submits.
+    expect($run->salt)->not->toBeNull();
 });
 
 // -------------------------------------------------------------- R6.3 / R6.4
@@ -337,34 +336,6 @@ it('rejects an empty log', function () {
 
 // ------------------------------------------------------------- wrong endpoint
 
-it('refuses a strict answer on a casual run', function () {
-    $quiz = casualQuiz(5);
-    $player = User::factory()->create();
-
-    $this->actingAs($player)->postJson(route('runs.store', $quiz));
-
-    $this->actingAs($player)
-        ->postJson(route('runs.answer', QuizRun::sole()), ['displayed_index' => 0])
-        ->assertStatus(422);
-});
-
-it('refuses a casual submit on a strict run', function () {
-    $quiz = Quiz::factory()->published()->strict()->withQuestions(5)->create();
-    $player = User::factory()->create();
-
-    $this->actingAs($player)->postJson(route('runs.store', $quiz));
-
-    $this->actingAs($player)
-        ->postJson(route('runs.submit', QuizRun::sole()), [
-            'answers' => [[
-                'question_id' => $quiz->questions[0]->id,
-                'chosen_option_index' => 0,
-                'time_ms' => 100,
-            ]],
-        ])
-        ->assertStatus(422);
-});
-
 it('refuses a second submit', function () {
     $quiz = casualQuiz(5);
     $player = User::factory()->create();
@@ -436,7 +407,7 @@ it('reuses the same end-of-run bookkeeping as strict mode', function () {
 
 it('excludes the creator’s own casual run from the counters', function () {
     $creator = User::factory()->create();
-    $quiz = Quiz::factory()->for($creator)->published()->casual()->withQuestions(5)->create();
+    $quiz = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
 
     $this->actingAs($creator)->postJson(route('runs.store', $quiz));
     $this->actingAs($creator)

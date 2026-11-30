@@ -73,8 +73,6 @@ final class CloseStaleRuns
         QuizRun::whereKey($staleIds)->update([
             'status' => RunStatus::Abandoned->value,
             'finished_at' => now(),
-            // The strict cursor is meaningless once a run is closed.
-            'current_issued_at' => null,
         ]);
     }
 }

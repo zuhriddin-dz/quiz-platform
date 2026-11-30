@@ -2,7 +2,7 @@
 /**
  * GET / — Explore. R7.1, R7.2.
  *
- * Published and listed quizzes only. Sorts, search and the mode filter all
+ * Published and listed quizzes only. Sort and search both
  * live in the URL, so any view of Explore is a shareable link — which is why
  * each control does a GET rather than holding local state.
  */
@@ -18,8 +18,6 @@ type Card = {
     ulid: string;
     title: string;
     creator: { name: string; avatar_url: string | null };
-    mode: 'strict' | 'casual';
-    mode_label: string;
     question_count: number;
     seconds_per_question: number;
     upvotes_count: number;
@@ -27,7 +25,7 @@ type Card = {
 };
 
 const props = defineProps<{
-    filters: { q: string | null; mode: string; sort: string };
+    filters: { q: string | null; sort: string };
     quizzes: {
         data: Card[];
         links: { url: string | null; label: string; active: boolean }[];
@@ -41,12 +39,6 @@ const SORTS = [
     { value: 'popular', label: 'Popular' },
     { value: 'played', label: 'Most played' },
     { value: 'newest', label: 'Newest' },
-] as const;
-
-const MODES = [
-    { value: 'all', label: 'All' },
-    { value: 'strict', label: 'Strict' },
-    { value: 'casual', label: 'Casual' },
 ] as const;
 
 /*
@@ -79,7 +71,6 @@ const apply = (changes: Record<string, string | null>): void => {
     const merged = { ...props.filters, ...changes };
 
     if (merged.q) next.q = merged.q;
-    if (merged.mode && merged.mode !== 'all') next.mode = merged.mode;
     if (merged.sort && merged.sort !== 'popular') next.sort = merged.sort;
 
     router.get('/', next, { preserveState: false, preserveScroll: true });
@@ -97,7 +88,7 @@ const segment = (active: boolean): string => (active ? 'bg-surface text-text sha
  * filtering means the visitor already knows what they want, so the hero would
  * be in the way of the answer; page 2 means they are working through a list.
  */
-const isLanding = computed(() => !props.filters.q && props.filters.mode === 'all' && props.quizzes.current_page === 1);
+const isLanding = computed(() => !props.filters.q && props.quizzes.current_page === 1);
 
 /*
  * The hero's primary action is a specific quiz, not a scroll link. A landing
@@ -126,7 +117,7 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
             <div class="measure">
                 <h1 class="font-display text-3xl leading-tight sm:text-4xl">Words, against the clock.</h1>
 
-                <p class="mt-4 text-lg text-balance">A few seconds a question and a single life. Miss one and the run is over.</p>
+                <p class="mt-4 text-lg text-balance">A few seconds a question. Answer fast to score more — every quiz is one short run.</p>
 
                 <p class="text-text-muted mt-2">Nothing to sign up for — pick a quiz and see how far you get.</p>
 
@@ -159,23 +150,6 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
 
             <div class="ms-auto flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div class="flex items-center gap-2">
-                    <span id="mode-label" class="label-eyebrow">Mode</span>
-                    <div role="group" aria-labelledby="mode-label" class="bg-surface-sunken flex rounded-lg p-0.5">
-                        <button
-                            v-for="mode in MODES"
-                            :key="mode.value"
-                            type="button"
-                            :aria-pressed="filters.mode === mode.value"
-                            :class="segment(filters.mode === mode.value)"
-                            class="rounded-lg px-3 py-1 text-xs font-medium transition-colors"
-                            @click="apply({ mode: mode.value })"
-                        >
-                            {{ mode.label }}
-                        </button>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2">
                     <span id="sort-label" class="label-eyebrow">Sort</span>
                     <div role="group" aria-labelledby="sort-label" class="bg-surface-sunken flex rounded-lg p-0.5">
                         <button
@@ -197,18 +171,14 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
         <!-- R10.4 — two different empty states, because they need different
              answers: a filter that matched nothing is the user's doing, an
              empty site is ours. -->
-        <EmptyState
-            v-if="quizzes.data.length === 0 && (filters.q || filters.mode !== 'all')"
-            title="Nothing matches those filters"
-            body="Try a different word, or widen the mode filter."
-        >
+        <EmptyState v-if="quizzes.data.length === 0 && filters.q" title="Nothing matches those filters" body="Try a different word.">
             <template #action>
                 <button
                     type="button"
                     class="border-border-strong hover:bg-surface-soft rounded-lg border px-4 py-2 text-sm font-medium"
-                    @click="apply({ q: null, mode: 'all' })"
+                    @click="apply({ q: null })"
                 >
-                    Clear filters
+                    Clear search
                 </button>
             </template>
         </EmptyState>

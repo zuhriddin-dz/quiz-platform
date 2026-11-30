@@ -23,13 +23,11 @@ type QuestionForm = {
 };
 
 const props = defineProps<{
-    modes: { value: string; label: string }[];
     publishable_question_range: [number, number];
     quiz: {
         ulid: string;
         title: string;
         description: string | null;
-        mode: string;
         seconds_per_question: number;
         questions: QuestionForm[];
     };
@@ -47,7 +45,6 @@ const blankQuestion = (): QuestionForm => ({
 const form = useForm({
     title: props.quiz.title,
     description: props.quiz.description ?? '',
-    mode: props.quiz.mode,
     seconds_per_question: props.quiz.seconds_per_question,
     questions: props.quiz.questions.map((question) => ({
         ...question,
@@ -145,15 +142,6 @@ const submit = (): void => {
                 </div>
 
                 <div class="flex flex-wrap items-end gap-6">
-                    <div>
-                        <label for="mode" class="block text-sm font-medium">Mode</label>
-                        <select id="mode" v-model="form.mode" class="border-border-subtle mt-1 rounded-lg border px-3 py-2">
-                            <option v-for="mode in modes" :key="mode.value" :value="mode.value">
-                                {{ mode.label }}
-                            </option>
-                        </select>
-                    </div>
-
                     <div>
                         <label for="seconds" class="block text-sm font-medium">Seconds per question</label>
                         <input

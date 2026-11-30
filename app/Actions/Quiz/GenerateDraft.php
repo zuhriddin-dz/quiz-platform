@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Quiz;
 
-use App\Enums\QuizMode;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Ai\GeneratedDraft;
@@ -34,17 +33,15 @@ final class GenerateDraft
     public function handle(
         User $user,
         GeneratedDraft $draft,
-        QuizMode $mode,
         int $secondsPerQuestion,
     ): Quiz {
-        return DB::transaction(function () use ($user, $draft, $mode, $secondsPerQuestion): Quiz {
+        return DB::transaction(function () use ($user, $draft, $secondsPerQuestion): Quiz {
             $quiz = $user->quizzes()->create([
                 'title' => $draft->title,
                 // The column is nullable and the editor shows an empty
                 // textarea for null; storing '' would be the same thing said
                 // two ways.
                 'description' => $draft->description === '' ? null : $draft->description,
-                'mode' => $mode,
                 'seconds_per_question' => $secondsPerQuestion,
             ]);
 

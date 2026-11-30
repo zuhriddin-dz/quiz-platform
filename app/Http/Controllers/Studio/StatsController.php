@@ -29,11 +29,12 @@ final class StatsController
                 'title' => $quiz->title,
                 'status' => $quiz->status->value,
                 'status_label' => $quiz->status->label(),
-                'mode' => $quiz->mode->value,
-                'mode_label' => $quiz->mode->label(),
                 'seconds_per_question' => $quiz->seconds_per_question,
                 // R9.4 — drives the "self-reported" labelling.
-                'is_self_reported' => $quiz->mode->isSelfReported(),
+                // R9.4 + R13.1 — always true now. The one remaining engine
+                // times answers in the browser, so every result on this page
+                // is self-reported.
+                'is_self_reported' => true,
             ],
             'analytics' => $analytics->for($quiz),
         ]);

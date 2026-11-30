@@ -1,7 +1,8 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 
 /**
- * R5.7 — focus loss ends the run, but only in one precise window.
+ * R5.7 — focus loss costs the current question, but only in one precise
+ * window.
  *
  * It fires when the tab becomes hidden WHILE a question is showing and its
  * timer is running. It must NOT fire during:

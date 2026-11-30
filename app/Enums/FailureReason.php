@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Why a run ended. Sudden death means any of these ends it immediately.
+ * Why one question scored nothing (R12.1). None of these ends the run any
+ * more — the run plays on and this records what happened to that question.
  */
 enum FailureReason: string
 {

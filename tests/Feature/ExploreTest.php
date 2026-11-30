@@ -49,7 +49,7 @@ it('puts everything the card needs in the payload', function () {
     Quiz::factory()
         ->for($creator)
         ->published()
-        ->casual()
+        
         ->withQuestions(7)
         ->withStats(runs: 40)
         ->withUpvotes(13)
@@ -59,8 +59,6 @@ it('puts everything the card needs in the payload', function () {
 
     expect($card)->toMatchArray([
         'title' => 'Phrasal verbs',
-        'mode' => 'casual',
-        'mode_label' => 'Casual',
         'question_count' => 7,
         'seconds_per_question' => 8,
         'upvotes_count' => 13,
@@ -162,32 +160,17 @@ it('copes with a quiz that has no description', function () {
     expect(exploreCards(['q' => 'description']))->toHaveCount(1);
 });
 
-// ---------------------------------------------------------------- R7.1 mode
-
-it('filters by mode', function () {
-    Quiz::factory()->published()->strict()->withQuestions(5)->create(['title' => 'S']);
-    Quiz::factory()->published()->casual()->withQuestions(5)->create(['title' => 'C']);
-
-    expect(collect(exploreCards(['mode' => 'strict']))->pluck('title')->all())->toBe(['S'])
-        ->and(collect(exploreCards(['mode' => 'casual']))->pluck('title')->all())->toBe(['C'])
-        ->and(exploreCards(['mode' => 'all']))->toHaveCount(2);
-});
-
-it('rejects an unknown mode filter', function () {
-    $this->get(route('home', ['mode' => 'brutal']))->assertSessionHasErrors('mode');
-});
-
-it('combines search, filter and sort', function () {
-    Quiz::factory()->published()->strict()->withQuestions(5)->withUpvotes(1)
+it('combines search and sort', function () {
+    Quiz::factory()->published()->withQuestions(5)->withUpvotes(1)
         ->create(['title' => 'Verbs one']);
-    Quiz::factory()->published()->strict()->withQuestions(5)->withUpvotes(8)
+    Quiz::factory()->published()->withQuestions(5)->withUpvotes(8)
         ->create(['title' => 'Verbs two']);
-    Quiz::factory()->published()->casual()->withQuestions(5)->withUpvotes(99)
+    Quiz::factory()->published()->withQuestions(5)->withUpvotes(99)
         ->create(['title' => 'Verbs three']);
 
-    $titles = collect(exploreCards(['q' => 'verbs', 'mode' => 'strict']))->pluck('title')->all();
+    $titles = collect(exploreCards(['q' => 'verbs']))->pluck('title')->all();
 
-    expect($titles)->toBe(['Verbs two', 'Verbs one']);
+    expect($titles)->toBe(['Verbs three', 'Verbs two', 'Verbs one']);
 });
 
 // -------------------------------------------------------------- pagination
@@ -203,8 +186,8 @@ it('paginates', function () {
 });
 
 it('echoes the filters back so the controls stay in sync', function () {
-    $props = $this->get(route('home', ['q' => 'verbs', 'mode' => 'casual', 'sort' => 'newest']))
+    $props = $this->get(route('home', ['q' => 'verbs', 'sort' => 'newest']))
         ->viewData('page')['props']['filters'];
 
-    expect($props)->toBe(['q' => 'verbs', 'mode' => 'casual', 'sort' => 'newest']);
+    expect($props)->toBe(['q' => 'verbs', 'sort' => 'newest']);
 });

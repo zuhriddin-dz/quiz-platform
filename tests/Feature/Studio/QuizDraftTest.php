@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\User;
@@ -57,7 +56,6 @@ it('creates a draft and lands on the editor', function () {
     $response = $this->actingAs($user)->post(route('studio.quizzes.store'), [
         'title' => 'Phrasal verbs',
         'description' => 'The awkward ones.',
-        'mode' => 'casual',
         'seconds_per_question' => 7,
     ]);
 
@@ -67,7 +65,6 @@ it('creates a draft and lands on the editor', function () {
 
     expect($quiz->user_id)->toBe($user->id)
         ->and($quiz->status)->toBe(QuizStatus::Draft)
-        ->and($quiz->mode)->toBe(QuizMode::Casual)
         ->and($quiz->seconds_per_question)->toBe(7)
         ->and($quiz->ulid)->toHaveLength(26)
         // A new draft starts empty — that is the point of R3.4.
@@ -78,7 +75,6 @@ it('rejects a title over 80 characters', function () {
     $this->actingAs(User::factory()->create())
         ->post(route('studio.quizzes.store'), [
             'title' => str_repeat('a', 81),
-            'mode' => 'strict',
             'seconds_per_question' => 5,
         ])
         ->assertSessionHasErrors('title');
@@ -91,7 +87,6 @@ it('rejects a description over 500 characters', function () {
         ->post(route('studio.quizzes.store'), [
             'title' => 'Fine',
             'description' => str_repeat('a', 501),
-            'mode' => 'strict',
             'seconds_per_question' => 5,
         ])
         ->assertSessionHasErrors('description');
@@ -101,7 +96,6 @@ it('keeps the timer between 2 and 10 seconds', function (int $seconds, bool $val
     $response = $this->actingAs(User::factory()->create())
         ->post(route('studio.quizzes.store'), [
             'title' => 'Timer',
-            'mode' => 'strict',
             'seconds_per_question' => $seconds,
         ]);
 
@@ -115,16 +109,6 @@ it('keeps the timer between 2 and 10 seconds', function (int $seconds, bool $val
     [11, false],
 ]);
 
-it('rejects an unknown mode', function () {
-    $this->actingAs(User::factory()->create())
-        ->post(route('studio.quizzes.store'), [
-            'title' => 'Mode',
-            'mode' => 'sudden-death',
-            'seconds_per_question' => 5,
-        ])
-        ->assertSessionHasErrors('mode');
-});
-
 it('updates the quiz fields of a draft', function () {
     $user = User::factory()->create();
     $quiz = Quiz::factory()->for($user)->create(['title' => 'Before']);
@@ -133,7 +117,6 @@ it('updates the quiz fields of a draft', function () {
         ->put(route('studio.quizzes.update', $quiz), [
             'title' => 'After',
             'description' => null,
-            'mode' => 'strict',
             'seconds_per_question' => 4,
             'questions' => [],
         ])

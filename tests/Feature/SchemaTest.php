@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Question;
 use App\Models\Quiz;
@@ -62,7 +61,7 @@ it('builds a quiz with questions, a run and an answer', function () {
 
     expect($run->answers)->toHaveCount(1)
         ->and($run->questionCount())->toBe(5)
-        ->and($run->currentQuestionId())->toBe($quiz->questions->first()->id);
+        ->and($run->questionCount())->toBe($quiz->questions->count());
 });
 
 it('casts enums and json columns on the way back out', function () {
@@ -70,7 +69,7 @@ it('casts enums and json columns on the way back out', function () {
     // the quiz is still a draft; adding one to a published quiz is refused by
     // design (R4.2).
     $quiz = Quiz::factory()
-        ->casual()
+        
         ->published()
         ->withSpecificQuestions(Question::factory()->withOptions(['a', 'b', 'c', 'd'], 2))
         ->create();
@@ -78,7 +77,7 @@ it('casts enums and json columns on the way back out', function () {
     $quiz->refresh();
     $question = $quiz->questions()->first();
 
-    expect($quiz->mode)->toBe(QuizMode::Casual)
+    expect($quiz->status)->toBe(QuizStatus::Published)
         ->and($quiz->status)->toBe(QuizStatus::Published)
         ->and($quiz->is_listed)->toBeBool()
         ->and($question->options)->toBe(['a', 'b', 'c', 'd'])

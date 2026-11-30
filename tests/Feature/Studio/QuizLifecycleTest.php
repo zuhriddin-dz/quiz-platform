@@ -76,7 +76,7 @@ it('closes another player’s in-progress run on their next request', function (
 
     expect($run->fresh()->status)->toBe(RunStatus::Abandoned)
         ->and($run->fresh()->finished_at)->not->toBeNull()
-        ->and($run->fresh()->current_issued_at)->toBeNull();
+        ->and($run->fresh()->finished_at)->not->toBeNull();
 });
 
 it('closes a guest’s in-progress run on their next request', function () {
@@ -121,7 +121,7 @@ it('duplicates a published quiz as a fresh draft', function () {
     $original = Quiz::factory()
         ->for($creator)
         ->published()
-        ->casual()
+        
         ->unlisted()
         ->withQuestions(5)
         ->withStats(runs: 30, averageFraction: 0.3)

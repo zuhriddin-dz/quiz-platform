@@ -24,7 +24,6 @@ import { computed, ref } from 'vue';
 defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
-    modes: { value: string; label: string }[];
     limits: {
         default_questions: number;
         min_questions: number;
@@ -40,13 +39,11 @@ const form = useForm<{
     brief: string;
     source: File | null;
     question_count: number;
-    mode: string;
     seconds_per_question: number;
 }>({
     brief: '',
     source: null,
     question_count: props.limits.default_questions,
-    mode: 'strict',
     seconds_per_question: 6,
 });
 
@@ -181,25 +178,6 @@ const submit = (): void => {
                             {{ form.errors.question_count }}
                         </p>
                     </div>
-
-                    <fieldset>
-                        <legend class="text-sm font-medium">Mode</legend>
-                        <p class="text-text-muted mt-1 text-xs">
-                            Strict is refereed by the server, one question at a time. Casual is checked in the browser and its results are labelled
-                            self-reported.
-                        </p>
-
-                        <div class="mt-2 space-y-2">
-                            <label v-for="mode in modes" :key="mode.value" class="flex items-center gap-2 text-sm">
-                                <input v-model="form.mode" type="radio" :value="mode.value" />
-                                {{ mode.label }}
-                            </label>
-                        </div>
-
-                        <p v-if="form.errors.mode" class="text-danger-text mt-1 text-sm">
-                            {{ form.errors.mode }}
-                        </p>
-                    </fieldset>
 
                     <div>
                         <label for="seconds" class="block text-sm font-medium"> Seconds per question </label>

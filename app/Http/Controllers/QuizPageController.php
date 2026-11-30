@@ -56,8 +56,6 @@ final class QuizPageController
                     'name' => $quiz->creator->name,
                     'avatar_url' => $quiz->creator->avatar_url,
                 ],
-                'mode' => $quiz->mode->value,
-                'mode_label' => $quiz->mode->label(),
                 'seconds_per_question' => $quiz->seconds_per_question,
                 'question_count' => $quiz->questions_count,
                 'is_playable' => $quiz->questions_count > 0,

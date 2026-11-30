@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Studio;
 
-use App\Enums\QuizMode;
 use App\Models\Quiz;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Creating a new draft. Quiz fields only — a new draft starts with no
@@ -38,7 +36,6 @@ final class StoreQuizRequest extends FormRequest
              */
             'title' => ['required', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:500'],
-            'mode' => ['required', Rule::enum(QuizMode::class)],
             'seconds_per_question' => ['required', 'integer', 'min:2', 'max:10'],
         ];
     }

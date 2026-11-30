@@ -34,8 +34,6 @@ final class QuizCardPayload
                 'name' => $quiz->creator->name,
                 'avatar_url' => $quiz->creator->avatar_url,
             ],
-            'mode' => $quiz->mode->value,
-            'mode_label' => $quiz->mode->label(),
             'question_count' => self::questionCount($quiz),
             'seconds_per_question' => $quiz->seconds_per_question,
             'upvotes_count' => $quiz->upvotes_count,

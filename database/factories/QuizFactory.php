@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\User;
@@ -27,7 +26,6 @@ class QuizFactory extends Factory
             'user_id' => User::factory(),
             'title' => rtrim($this->faker->sentence(4), '.'),
             'description' => $this->faker->optional()->sentence(12),
-            'mode' => QuizMode::Strict,
             'seconds_per_question' => $this->faker->numberBetween(2, 10),
             'status' => QuizStatus::Draft,
             'is_listed' => true,
@@ -53,16 +51,6 @@ class QuizFactory extends Factory
         }
 
         return parent::for($factory, $relationship);
-    }
-
-    public function strict(): static
-    {
-        return $this->state(fn (): array => ['mode' => QuizMode::Strict]);
-    }
-
-    public function casual(): static
-    {
-        return $this->state(fn (): array => ['mode' => QuizMode::Casual]);
     }
 
     /*

@@ -398,8 +398,8 @@ it('records a guest best score in the grouped row', function () {
 
 it('labels a casual quiz self-reported', function () {
     $creator = User::factory()->create();
-    $casual = Quiz::factory()->for($creator)->published()->casual()->withQuestions(5)->create();
-    $strict = Quiz::factory()->for($creator)->published()->strict()->withQuestions(5)->create();
+    $casual = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
+    $strict = Quiz::factory()->for($creator)->published()->withQuestions(5)->create();
 
     $casualProps = $this->actingAs($creator)
         ->get(route('studio.quizzes.stats', $casual))

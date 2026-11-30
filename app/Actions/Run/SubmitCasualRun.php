@@ -31,9 +31,13 @@ use Illuminate\Validation\ValidationException;
  *            that cannot be interpreted, so they get a 422 rather than a
  *            quietly recorded fail.
  *
- * Sudden death is applied while reading: processing stops at the first entry
- * that is not correct, and anything after it in the log is ignored. A tampered
- * log cannot smuggle extra correct answers in after a failure.
+ * R12.1 — every entry is read and scored. Processing used to stop at the first
+ * incorrect one, because under sudden death there was nothing after it; now a
+ * wrong answer is worth zero and the next question still counts.
+ *
+ * The protection that replaced "ignore everything after the failure" is the
+ * completeness check at the end: a log must cover every question in the run.
+ * A client that drops the ones it got wrong is rejected rather than rewarded.
  */
 final class SubmitCasualRun
 {

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Studio;
 
 use App\Actions\Quiz\CheckPublishable;
 use App\Actions\Quiz\SyncQuestions;
-use App\Enums\QuizMode;
 use App\Http\Requests\Studio\StoreQuizRequest;
 use App\Http\Requests\Studio\UpdateQuizRequest;
 use App\Models\Quiz;
@@ -43,8 +42,6 @@ final class QuizController
                 'title' => $quiz->title,
                 'status' => $quiz->status->value,
                 'status_label' => $quiz->status->label(),
-                'mode' => $quiz->mode->value,
-                'mode_label' => $quiz->mode->label(),
                 'is_listed' => $quiz->is_listed,
                 'seconds_per_question' => $quiz->seconds_per_question,
                 'questions_count' => $quiz->questions->count(),
@@ -83,7 +80,6 @@ final class QuizController
     public function create(): Response
     {
         return Inertia::render('studio/Create', [
-            'modes' => $this->modeOptions(),
         ]);
     }
 
@@ -110,12 +106,10 @@ final class QuizController
         $quiz->load('questions');
 
         return Inertia::render('studio/Edit', [
-            'modes' => $this->modeOptions(),
             'quiz' => [
                 'ulid' => $quiz->ulid,
                 'title' => $quiz->title,
                 'description' => $quiz->description,
-                'mode' => $quiz->mode->value,
                 'seconds_per_question' => $quiz->seconds_per_question,
                 'questions' => $quiz->questions->map(fn ($question): array => [
                     'id' => $question->id,
@@ -140,7 +134,6 @@ final class QuizController
         $quiz->update($request->safe()->only([
             'title',
             'description',
-            'mode',
             'seconds_per_question',
         ]));
 
@@ -158,17 +151,4 @@ final class QuizController
         abort_unless(request()->user()->can('update', $quiz), 403);
     }
 
-    /**
-     * @return array<int, array<string, string>>
-     */
-    private function modeOptions(): array
-    {
-        return array_map(
-            static fn (QuizMode $mode): array => [
-                'value' => $mode->value,
-                'label' => $mode->label(),
-            ],
-            QuizMode::cases(),
-        );
-    }
 }

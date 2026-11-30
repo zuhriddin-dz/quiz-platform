@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\Quiz;
-use App\Models\QuizRun;
 use App\Models\User;
 use App\Support\GuestToken;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,7 +22,7 @@ beforeEach(function (): void {
 
 function limitedQuiz(): Quiz
 {
-    return Quiz::factory()->published()->strict()->withQuestions(5)->create();
+    return Quiz::factory()->published()->withQuestions(5)->create();
 }
 
 // ------------------------------------------------------------ starting runs
@@ -143,34 +142,6 @@ it('throttles each voter separately', function () {
 });
 
 // ------------------------------------------------------------- not throttled
-
-it('does not throttle answering', function () {
-    /*
-     * Deliberate: a strict run sends one request per question under a 2-10
-     * second timer, so a limit tight enough to matter would fail honest
-     * players on a fast quiz. Sudden death already bounds how many answers a
-     * run can produce.
-     */
-    $quiz = Quiz::factory()->published()->strict()->withQuestions(15)->create();
-    $player = User::factory()->create();
-
-    $this->actingAs($player)->postJson(route('runs.store', $quiz))->assertCreated();
-    $run = QuizRun::sole();
-
-    // Walk the whole quiz: 15 answers, well past the 3/min start limit.
-    foreach (range(1, 15) as $step) {
-        $run->refresh();
-        $question = $quiz->questions->firstWhere('id', $run->currentQuestionId());
-        $permutation = $run->option_orders[(string) $question->id];
-        $correct = (int) array_search($question->correct_option_index, $permutation, strict: true);
-
-        $this->actingAs($player)
-            ->postJson(route('runs.answer', $run), ['displayed_index' => $correct])
-            ->assertOk();
-    }
-
-    expect($run->fresh()->status->value)->toBe('completed');
-});
 
 it('does not throttle reading pages', function () {
     $quiz = limitedQuiz();

@@ -43,8 +43,6 @@ final class FinishRun
             $run->max_score = $maxScore;
             $run->correct_count = $correctCount;
             $run->finished_at = now();
-            // A finished run has no live question.
-            $run->current_issued_at = null;
             $run->save();
 
             $quiz = $run->quiz;

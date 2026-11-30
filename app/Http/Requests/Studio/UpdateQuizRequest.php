@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Studio;
 
-use App\Enums\QuizMode;
 use App\Models\Question;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Saving the editor. One PUT carries the quiz fields AND the whole question
@@ -39,7 +37,6 @@ final class UpdateQuizRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:500'],
-            'mode' => ['required', Rule::enum(QuizMode::class)],
             'seconds_per_question' => ['required', 'integer', 'min:2', 'max:10'],
 
             // A guard rail, not publish validation: 15 is the published

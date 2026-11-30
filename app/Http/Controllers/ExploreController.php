@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\QuizMode;
 use App\Models\Quiz;
 use App\Queries\ExploreQuizzes;
 use App\Support\QuizCardPayload;
@@ -24,22 +23,19 @@ final class ExploreController
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
-            'mode' => ['nullable', 'string', 'in:all,'.QuizMode::Strict->value.','.QuizMode::Casual->value],
             'sort' => ['nullable', 'string', 'in:'.implode(',', ExploreQuizzes::SORTS)],
         ]);
 
         $search = $filters['q'] ?? null;
-        $mode = $filters['mode'] ?? 'all';
         $sort = $exploreQuizzes->normaliseSort($filters['sort'] ?? null);
 
-        $quizzes = $exploreQuizzes->paginate($search, $mode, $sort);
+        $quizzes = $exploreQuizzes->paginate($search, $sort);
 
         return Inertia::render('Explore', [
             // The filters go back out so the controls stay in sync with the
             // URL, which is what makes an Explore link shareable.
             'filters' => [
                 'q' => $search,
-                'mode' => $mode,
                 'sort' => $sort,
             ],
             'quizzes' => [

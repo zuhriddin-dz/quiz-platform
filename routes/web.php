@@ -47,7 +47,6 @@ Route::post('q/{quiz}/runs', [RunController::class, 'store'])
     ->middleware('throttle:start-run')
     ->name('runs.store');
 
-Route::post('runs/{run}/answers', [RunController::class, 'answer'])->name('runs.answer');
 Route::post('runs/{run}/submit', [RunController::class, 'submit'])->name('runs.submit');
 
 // R7.6 — My plays. Guests have no history to show, so this one needs auth.

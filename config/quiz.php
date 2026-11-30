@@ -6,24 +6,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Strict mode grace period
-    |--------------------------------------------------------------------------
-    |
-    | R5.3 — the server's clock decides whether an answer was in time:
-    |
-    |     received_at - current_issued_at > seconds_per_question + grace
-    |
-    | The grace absorbs NETWORK LATENCY only — the round trip from issuing the
-    | question to the answer arriving. It is not extra thinking time, and it is
-    | why the app must not run on cold-starting serverless compute: a cold
-    | start would eat the whole budget and fail honest players.
-    |
-    */
-
-    'grace_seconds' => (float) env('QUIZ_GRACE_SECONDS', 1.5),
-
-    /*
-    |--------------------------------------------------------------------------
     | Scoring
     |--------------------------------------------------------------------------
     |

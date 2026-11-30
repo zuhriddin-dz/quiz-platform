@@ -70,7 +70,8 @@ The run must fail with "Tab left" **only** while a question is showing and its t
       frame as the click.
 - [ ] Letting the timer run out fails the run with "Time's up".
 - [ ] Throttle the network (devtools, Slow 3G) and answer near the end of the timer: it should be
-      accepted, because `grace` absorbs the latency. Answering well past it should time out.
+      scored. Timings are reported by the browser since R13.1, so there is no server clock to be
+      late against — what to check is that the POINTS fall as the timer drains.
 - [ ] Leave a question open in a **background tab** past the timer, come back: the run has failed
       (focus loss), not hung.
 

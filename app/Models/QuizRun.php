@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use Database\Factories\QuizRunFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -22,12 +21,8 @@ use LogicException;
  * @property int $quiz_id
  * @property int|null $user_id
  * @property string|null $guest_token
- * @property QuizMode $mode
  * @property array<int, int> $question_order
- * @property array<int, array<int, int>>|null $option_orders
  * @property string|null $salt
- * @property int $current_index
- * @property Carbon|null $current_issued_at
  * @property RunStatus $status
  * @property int $score
  * @property int $max_score
@@ -50,12 +45,8 @@ class QuizRun extends Model
         'quiz_id',
         'user_id',
         'guest_token',
-        'mode',
         'question_order',
-        'option_orders',
         'salt',
-        'current_index',
-        'current_issued_at',
         'status',
         'score',
         'max_score',
@@ -67,17 +58,13 @@ class QuizRun extends Model
     protected function casts(): array
     {
         return [
-            'mode' => QuizMode::class,
             'status' => RunStatus::class,
             'question_order' => 'array',
-            'option_orders' => 'array',
-            'current_index' => 'integer',
             'score' => 'integer',
             'max_score' => 'integer',
             'correct_count' => 'integer',
             // Millisecond precision: the timeout decision subtracts this from
             // the request's arrival time (R5.3).
-            'current_issued_at' => 'datetime:Y-m-d H:i:s.v',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
@@ -149,16 +136,4 @@ class QuizRun extends Model
         return count($this->question_order);
     }
 
-    public function isOnLastQuestion(): bool
-    {
-        return $this->current_index >= $this->questionCount() - 1;
-    }
-
-    /**
-     * The id of the question currently showing, per this run's own shuffle.
-     */
-    public function currentQuestionId(): ?int
-    {
-        return $this->question_order[$this->current_index] ?? null;
-    }
 }

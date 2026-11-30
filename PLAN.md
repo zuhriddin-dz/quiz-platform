@@ -421,6 +421,36 @@ stores at the end.
 
 ---
 
+## Phase 13 — One play mode (decided 2026-11-30, REMOVES a spec feature)
+
+The spec's two modes offered two trust models, and asked creators to choose between them on a form
+where neither word means anything until you have played both. There is now one mode, and it is not
+shown to anyone.
+
+The survivor is the former **casual** engine: all questions go to the browser at the start, each
+answer is checked instantly against a hash so there is no round trip per question, and the server
+re-checks every answer on submit.
+
+**R13.1 — what this costs, stated plainly.** Timings are client-reported. The server still proves
+every answer's correctness (R6.4), so nobody can claim a wrong answer was right — but a modified
+client can claim it answered instantly and take the full speed bonus. Scores are therefore
+self-reported, which is exactly what strict mode existed to prevent, and R12.2 had just made speed
+worth points. This was chosen knowingly for the instant feedback a round-trip-free loop gives.
+`is_self_reported` on the Studio stats page is now unconditionally true.
+
+**Removed:** `QuizMode`, `StartRun`, `AnswerQuestion`, `AnswerRunRequest`, `QuestionPayload`,
+`useStrictRun`, `ModeBadge`, the `POST /runs/{run}/answers` route, Explore's mode filter, the mode
+control on three Studio forms, and the strict-only columns — `mode`, `option_orders`,
+`current_index`, `current_issued_at`.
+
+R5.3's grace window and the server clock went with it: there is no server-side per-question clock
+left to be late against. `QUIZ_GRACE_SECONDS` is now unused.
+
+**Gate** — the suite green, a run playable end to end, and no quiz on the site unplayable because
+it used to be strict (the migration converts them).
+
+---
+
 ## Deployment — Railway (decided 2026-11-25)
 
 One Railway project, **two services**: the Laravel app and Railway's managed Postgres. Inertia stays

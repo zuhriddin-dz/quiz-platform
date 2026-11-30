@@ -144,7 +144,6 @@ it('closes the run and clears the live cursor', function () {
 
     expect($run->status->isFinished())->toBeTrue()
         ->and($run->finished_at)->not->toBeNull()
-        ->and($run->current_issued_at)->toBeNull()
         ->and($run->score)->toBe(60);
 });
 

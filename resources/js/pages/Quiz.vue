@@ -13,9 +13,8 @@
  * dark field.
  *
  * `.night` repoints the semantic colour tokens (resources/css/app.css), so
- * OptionGrid, Countdown and RunResult need no dark-mode classes of their own.
+ * OptionGrid, Countdown and RunResult need no dark-surface classes of their own.
  */
-import ModeBadge from '@/components/ModeBadge.vue';
 import Countdown from '@/components/play/Countdown.vue';
 import OptionGrid from '@/components/play/OptionGrid.vue';
 import RunResult from '@/components/play/RunResult.vue';
@@ -24,7 +23,6 @@ import SoundToggle from '@/components/SoundToggle.vue';
 import { useCasualRun } from '@/composables/useCasualRun';
 import { usePointerLayout } from '@/composables/usePointerLayout';
 import { useSound } from '@/composables/useSound';
-import { useStrictRun } from '@/composables/useStrictRun';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -36,8 +34,6 @@ type FullQuiz = {
     title: string;
     description: string | null;
     creator: { name: string; avatar_url: string | null };
-    mode: 'strict' | 'casual';
-    mode_label: string;
     seconds_per_question: number;
     question_count: number;
     is_playable: boolean;
@@ -68,8 +64,6 @@ const props = defineProps<{
         ulid: string;
         title: string;
         creator: { name: string; avatar_url: string | null };
-        mode: 'strict' | 'casual';
-        mode_label: string;
         question_count: number;
         seconds_per_question: number;
         upvotes_count: number;
@@ -79,54 +73,42 @@ const props = defineProps<{
 
 const quiz = computed(() => props.quiz as FullQuiz);
 
-/* Both the play composables and the layout branch on `unavailable`, which is
- * constant for the page's lifetime — so instantiating conditionally is safe. */
-const isCasual = !props.unavailable && quiz.value.mode === 'casual';
-
+/* The run composable branches on `unavailable`, which is constant for the
+ * page's lifetime, so instantiating conditionally is safe.
+ *
+ * R13.1 — there is one engine. This block used to hold a pair of every value
+ * below, picking between `strict!` and `casual!` on the quiz's mode. */
 const { hasKeyboardLayout } = usePointerLayout();
 
-const strict = props.unavailable || isCasual ? null : useStrictRun(quiz.value.ulid);
-const casual = !props.unavailable && isCasual ? useCasualRun(quiz.value.ulid) : null;
+const run = props.unavailable ? null : useCasualRun(quiz.value.ulid);
 
-const active = computed(() => (isCasual ? casual! : strict!));
+const phase = computed(() => (props.unavailable ? 'idle' : run!.phase.value));
+const countdown = computed(() => run!.countdown.value);
+const error = computed(() => run!.error.value);
+const result = computed(() => run!.result.value);
+const isPlaying = computed(() => run!.isPlaying.value);
+const timer = computed(() => run!.timer);
 
-const phase = computed(() => (props.unavailable ? 'idle' : active.value.phase.value));
-const countdown = computed(() => active.value.countdown.value);
-const error = computed(() => active.value.error.value);
-const result = computed(() => active.value.result.value);
-const isPlaying = computed(() => active.value.isPlaying.value);
-const timer = computed(() => active.value.timer);
-
-const prompt = computed(() => (isCasual ? (casual!.question.value?.prompt ?? '') : (strict!.question.value?.prompt ?? '')));
-
-const options = computed<string[]>(() => (isCasual ? (casual!.question.value?.options ?? []) : (strict!.question.value?.options ?? [])));
-
-const questionNumber = computed(() => (isCasual ? casual!.questionNumber.value : (strict!.question.value?.number ?? 0)));
-
-const questionCount = computed(() => (isCasual ? casual!.questionCount.value : strict!.questionCount.value));
+const prompt = computed(() => run!.question.value?.prompt ?? '');
+const options = computed<string[]>(() => run!.question.value?.options ?? []);
+const questionNumber = computed(() => run!.questionNumber.value);
+const questionCount = computed(() => run!.questionCount.value);
 
 /**
  * R12.3 — the option the player just picked wrongly, marked during `feedback`.
  *
- * It comes from the per-answer outcome now rather than from the run's result,
- * because a wrong answer is no longer the end of the run — it is one question
- * among several, and the mark has to clear before the next one.
+ * A wrong answer is no longer the end of the run, so the mark comes from the
+ * per-answer outcome and has to clear before the next question.
  */
-const wrongIndex = computed<number | null>(() => {
-    if (isCasual) return casual!.wrongIndex.value;
-
-    const outcome = strict!.outcome.value;
-
-    return outcome && !outcome.correct ? outcome.chosen_displayed_index : null;
-});
+const wrongIndex = computed<number | null>(() => run!.wrongIndex.value);
 
 /** What the last answer earned, for the between-questions line. */
-const outcome = computed(() => (isCasual ? casual!.outcome.value : strict!.outcome.value));
+const outcome = computed(() => run!.outcome.value);
 
-const score = computed(() => (isCasual ? casual!.score.value : strict!.score.value));
+const score = computed(() => run!.score.value);
 
-const start = (): void => void active.value.start();
-const choose = (index: number): void => active.value.choose(index);
+const start = (): void => void run!.start();
+const choose = (index: number): void => run!.choose(index);
 
 /**
  * Leave the play surface and return to the quiz page. `phase` is a plain ref
@@ -134,7 +116,7 @@ const choose = (index: number): void => active.value.choose(index);
  * itself is already finished server-side by this point.
  */
 const exitRun = (): void => {
-    active.value.phase.value = 'idle';
+    run!.phase.value = 'idle';
 };
 
 const showOptions = computed(() => options.value.length > 0 && ['question', 'checking', 'feedback'].includes(phase.value));
@@ -166,7 +148,7 @@ watch(phase, (now, before) => {
      * and the result screen is where the outcome actually lands.
      */
     if (now === 'finished') {
-        const result = active.value.result.value;
+        const result = run!.result.value;
         const perfect = result !== null && result.correct_count === result.question_count;
 
         if (perfect) {
@@ -253,7 +235,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             </p>
 
             <div class="text-text-muted mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
-                <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" with-hint />
                 <span>{{ quiz.question_count }} questions</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ quiz.seconds_per_question }}s each</span>
@@ -286,7 +267,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
             <p v-if="!quiz.is_playable" class="text-text-muted mt-3 text-sm">This quiz has no questions yet.</p>
             <p v-else class="text-text-muted mt-3 text-xs">
-                One wrong answer, one timeout or leaving the tab ends the run.
+                Answer faster to score more. A wrong answer, a timeout or leaving the tab scores nothing for that question.
                 <span v-if="hasKeyboardLayout">Press Enter to start.</span>
             </p>
 

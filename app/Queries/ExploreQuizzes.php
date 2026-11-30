@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Queries;
 
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -49,10 +48,6 @@ final class ExploreQuizzes
                         ->orWhereRaw('lower(coalesce(description, \'\')) like ?', [$term]);
                 });
             })
-            ->when(
-                $mode !== null && $mode !== 'all' && QuizMode::tryFrom($mode) !== null,
-                fn ($query) => $query->where('mode', $mode),
-            )
             ->tap(fn ($query) => $this->applySort($query, $sort))
             // Not in the spec, but Explore without it would load every
             // published quiz on the site into one page.

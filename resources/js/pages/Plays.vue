@@ -7,7 +7,6 @@
  * "Play again" (R4.4) — nothing is lost, it just cannot be replayed.
  */
 import EmptyState from '@/components/EmptyState.vue';
-import ModeBadge from '@/components/ModeBadge.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
@@ -18,8 +17,6 @@ type Play = {
     ulid: string;
     title: string;
     creator: { name: string; avatar_url: string | null };
-    mode: 'strict' | 'casual';
-    mode_label: string;
     question_count: number;
     attempts: number;
     best_score: number;
@@ -67,7 +64,6 @@ defineProps<{ plays: Play[] }>();
                     </p>
 
                     <p class="text-text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <ModeBadge :mode="play.mode" :label="play.mode_label" />
                         <span>{{ play.creator.name }}</span>
                         <span>{{ play.attempts }} attempt{{ play.attempts === 1 ? '' : 's' }}</span>
                         <span class="tabular-nums">Best: {{ play.best_score }}/{{ play.max_score }}</span>

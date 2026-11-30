@@ -18,7 +18,6 @@ function saveDraft(User $user, Quiz $quiz, array $questions): TestResponse
     return test()->actingAs($user)->put(route('studio.quizzes.update', $quiz), [
         'title' => $quiz->title,
         'description' => $quiz->description,
-        'mode' => $quiz->mode->value,
         'seconds_per_question' => $quiz->seconds_per_question,
         'questions' => $questions,
     ]);

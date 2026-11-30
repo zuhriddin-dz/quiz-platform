@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Studio;
 
-use App\Enums\QuizMode;
 use App\Models\Quiz;
 use App\Support\SourceText;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -67,7 +65,6 @@ final class GenerateQuizRequest extends FormRequest
             ],
 
             // Not generated: see the class docblock.
-            'mode' => ['required', Rule::enum(QuizMode::class)],
             'seconds_per_question' => ['required', 'integer', 'min:2', 'max:10'],
         ];
     }

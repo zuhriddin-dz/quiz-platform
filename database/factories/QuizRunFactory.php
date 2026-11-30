@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use App\Models\Quiz;
 use App\Models\QuizRun;
@@ -18,7 +17,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class QuizRunFactory extends Factory
 {
     /**
-     * A signed-in player's in-progress strict run.
+     * A signed-in player's in-progress run.
      *
      * Note the model guard: exactly one of user_id / guest_token (R2.3). The
      * `forGuest()` state nulls the user, it does not merely add a token.
@@ -31,12 +30,8 @@ class QuizRunFactory extends Factory
             'quiz_id' => Quiz::factory()->published(),
             'user_id' => User::factory(),
             'guest_token' => null,
-            'mode' => QuizMode::Strict,
             'question_order' => [],
-            'option_orders' => null,
             'salt' => null,
-            'current_index' => 0,
-            'current_issued_at' => now(),
             'status' => RunStatus::InProgress,
             'score' => 0,
             'max_score' => 0,
@@ -64,28 +59,19 @@ class QuizRunFactory extends Factory
     }
 
     /**
-     * The shuffle as stored at start. Pass the question ids in play order.
+     * The question order as stored at start. Pass the ids in play order.
+     *
+     * It took a second `$optionOrders` argument until R13.1: the server used
+     * to store a per-run option permutation for strict mode. The browser now
+     * shuffles its own copy and maps back when it submits, so the server
+     * never learns the display order at all.
      *
      * @param  array<int, int>  $questionIds
      */
-    public function withOrder(array $questionIds, ?array $optionOrders = null): static
+    public function withOrder(array $questionIds): static
     {
         return $this->state(fn (): array => [
             'question_order' => $questionIds,
-            'option_orders' => $optionOrders ?? array_map(
-                static fn (): array => [0, 1, 2, 3],
-                array_flip($questionIds),
-            ),
-        ]);
-    }
-
-    public function casual(): static
-    {
-        return $this->state(fn (): array => [
-            'mode' => QuizMode::Casual,
-            // Casual shuffles client-side, so the server stores no permutation.
-            'option_orders' => null,
-            'salt' => bin2hex(random_bytes(16)),
         ]);
     }
 
@@ -105,7 +91,6 @@ class QuizRunFactory extends Factory
             'score' => $score,
             'max_score' => $maxScore,
             'correct_count' => $correctCount ?? (int) round($score / 20),
-            'current_issued_at' => null,
             'finished_at' => now(),
         ]);
     }
@@ -121,19 +106,7 @@ class QuizRunFactory extends Factory
     {
         return $this->state(fn (): array => [
             'status' => RunStatus::Abandoned,
-            'current_issued_at' => null,
             'finished_at' => now(),
-        ]);
-    }
-
-    /**
-     * A run whose question was issued long enough ago to be past the timer,
-     * for the strict timing tests (R5.3).
-     */
-    public function issuedSecondsAgo(float $seconds): static
-    {
-        return $this->state(fn (): array => [
-            'current_issued_at' => now()->subMilliseconds((int) round($seconds * 1000)),
         ]);
     }
 }

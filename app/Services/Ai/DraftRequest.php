@@ -143,7 +143,7 @@ final class DraftRequest
             'You write multiple-choice quiz questions for a fast-paced quiz game.',
             '',
             'A player sees one question at a time and has only a few seconds to',
-            'answer before it moves on, and a single wrong answer ends their run.',
+            'answer before it moves on, and answering faster scores more points.',
             'Questions therefore have to be readable at a glance and unambiguously',
             'answerable by someone who knows the material.',
             '',

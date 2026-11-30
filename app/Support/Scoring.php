@@ -52,11 +52,11 @@ final class Scoring
     /**
      * The fraction of the timer still unspent, clamped to 0..1.
      *
-     * Clamping at both ends is load-bearing, not defensive tidiness. A strict
-     * answer inside the grace window arrives with `elapsed` slightly GREATER
-     * than the limit and is still correct (R5.3), which would otherwise
-     * produce a negative term and score below the floor. A casual client can
-     * report a negative elapsed time, which would score above the maximum.
+     * Clamping at both ends is load-bearing, not defensive tidiness. A client
+     * can report an elapsed time longer than the limit — a tab that stalled,
+     * a slow device — which would otherwise produce a negative term and score
+     * below the floor; and it can report a negative one, which would score
+     * above the maximum.
      */
     public static function remaining(float $elapsedSeconds, int $limitSeconds): float
     {

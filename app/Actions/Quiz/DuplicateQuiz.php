@@ -33,7 +33,6 @@ final class DuplicateQuiz
             $copy = $quiz->creator->quizzes()->create([
                 'title' => $quiz->title,
                 'description' => $quiz->description,
-                'mode' => $quiz->mode,
                 'seconds_per_question' => $quiz->seconds_per_question,
                 // status defaults to draft, is_listed to true, published_at to
                 // null and every counter to 0 — see the quizzes migration.

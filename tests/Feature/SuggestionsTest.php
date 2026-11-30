@@ -308,8 +308,6 @@ it('returns card payloads, not models', function () {
         'ulid',
         'title',
         'creator',
-        'mode',
-        'mode_label',
         'question_count',
         'seconds_per_question',
         'upvotes_count',

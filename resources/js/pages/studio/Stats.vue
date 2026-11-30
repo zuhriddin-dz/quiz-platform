@@ -6,7 +6,6 @@
  * counted, because a creator who has test-played their own quiz will
  * otherwise wonder where those runs went.
  */
-import ModeBadge from '@/components/ModeBadge.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -38,8 +37,6 @@ const props = defineProps<{
         title: string;
         status: string;
         status_label: string;
-        mode: 'strict' | 'casual';
-        mode_label: string;
         seconds_per_question: number;
         is_self_reported: boolean;
     };
@@ -85,7 +82,6 @@ const barWidth = (value: number | null): string => (value === null ? '0%' : `${v
                 <h1 class="font-display text-3xl leading-tight">{{ quiz.title }}</h1>
 
                 <div class="text-text-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <ModeBadge :mode="quiz.mode" :label="quiz.mode_label" />
                     <span>{{ quiz.status_label }}</span>
                     <span>{{ questionCount }} questions</span>
                     <span>{{ quiz.seconds_per_question }}s each</span>

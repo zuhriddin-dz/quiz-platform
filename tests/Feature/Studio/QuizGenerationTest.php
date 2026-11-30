@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Quiz\CheckPublishable;
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\User;
@@ -99,7 +98,6 @@ function generatePayload(array $overrides = []): array
     return [
         'brief' => 'B2 English phrasal verbs about travel',
         'question_count' => 8,
-        'mode' => 'strict',
         'seconds_per_question' => 6,
         ...$overrides,
     ];
@@ -186,7 +184,6 @@ it('generates a draft and lands on the editor', function () {
         ->and($quiz->title)->toBe('Travel phrasal verbs')
         ->and($quiz->description)->toBe('The awkward ones.')
         // Not generated: the creator chose both.
-        ->and($quiz->mode)->toBe(QuizMode::Strict)
         ->and($quiz->seconds_per_question)->toBe(6)
         ->and($quiz->questions)->toHaveCount(8);
 

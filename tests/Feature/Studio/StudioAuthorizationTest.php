@@ -27,7 +27,6 @@ it('refuses an update from a different user', function () {
     $this->actingAs(User::factory()->create())
         ->put(route('studio.quizzes.update', $quiz), [
             'title' => 'Hijacked',
-            'mode' => 'strict',
             'seconds_per_question' => 5,
             'questions' => [],
         ])
@@ -52,7 +51,6 @@ it('refuses to update a published quiz even for its creator', function () {
     $this->actingAs($creator)
         ->put(route('studio.quizzes.update', $quiz), [
             'title' => 'Changed',
-            'mode' => 'strict',
             'seconds_per_question' => 5,
             'questions' => [],
         ])

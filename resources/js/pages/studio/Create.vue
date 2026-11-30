@@ -9,8 +9,6 @@ import { computed } from 'vue';
 
 defineOptions({ layout: AppLayout });
 
-defineProps<{ modes: { value: string; label: string }[] }>();
-
 /* R11.5 — offered here too, because this is the page a creator is on at the
  * moment they realise they have a file and do not want to type 40 options. */
 const aiEnabled = computed<boolean>(() => (usePage().props.ai as { enabled: boolean } | undefined)?.enabled ?? false);
@@ -18,7 +16,6 @@ const aiEnabled = computed<boolean>(() => (usePage().props.ai as { enabled: bool
 const form = useForm({
     title: '',
     description: '',
-    mode: 'strict',
     seconds_per_question: 6,
 });
 
@@ -69,24 +66,6 @@ const submit = (): void => {
                     {{ form.errors.description }}
                 </p>
             </div>
-
-            <fieldset>
-                <legend class="text-sm font-medium">Mode</legend>
-
-                <p class="text-text-muted mt-1 text-xs">
-                    Strict is refereed by the server, one question at a time. Casual is checked in the browser and its results are labelled
-                    self-reported. This cannot be changed once the quiz is published.
-                </p>
-
-                <div class="mt-2 space-y-2">
-                    <label v-for="mode in modes" :key="mode.value" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.mode" type="radio" :value="mode.value" />
-                        {{ mode.label }}
-                    </label>
-                </div>
-
-                <p v-if="form.errors.mode" class="text-danger-text mt-1 text-sm">{{ form.errors.mode }}</p>
-            </fieldset>
 
             <div>
                 <label for="seconds" class="block text-sm font-medium"> Seconds per question </label>

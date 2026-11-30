@@ -307,14 +307,15 @@ automated test covers them:
 | `Vite manifest not found` | the build stage did not produce `public/build` | check the build log for the `npm run build` step |
 | Answers return 419 | the `csrf-token` meta tag is missing from `app.blade.php` | restore it; the play loop posts with `fetch()` and reads it |
 | No tables / `relation does not exist` | pre-deploy migration did not actually run | see step 6 |
-| Timeouts on legitimate answers | `grace` too tight for real latency | raise `QUIZ_GRACE_SECONDS` |
+| Scores look too generous | timings are client-reported since R13.1 | by design — strict mode was removed; see PLAN.md Phase 13 |
 | Everyone behind one office IP gets 429 | should not happen — fixed by `GuestToken::fromRequest`'s cookie fallback | check that fallback is intact |
 
 Useful knobs, all optional (`config/quiz.php`):
 
 | Variable | Default | What it does |
 |---|---|---|
-| `QUIZ_GRACE_SECONDS` | `1.5` | strict-mode latency allowance |
+| `QUIZ_POINTS_PER_QUESTION` | `20` | points a question is worth |
+| `QUIZ_SCORE_BASE` | `0.70` | what a correct answer is worth with no time left |
 | `QUIZ_LIMIT_START_RUN` | `30` | run starts per minute, per player |
 | `QUIZ_LIMIT_VOTE` | `30` | votes per minute, per user |
 | `QUIZ_SUGGEST_W_AUTHOR` / `_W_STATS` / `_W_VOTES` | `3` / `2` / `1` | suggestion score weights |

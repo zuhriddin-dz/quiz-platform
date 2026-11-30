@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Exceptions\ImmutableQuizException;
 use Database\Factories\QuizFactory;
@@ -21,7 +20,6 @@ use Illuminate\Support\Str;
  * @property int $user_id
  * @property string $title
  * @property string|null $description
- * @property QuizMode $mode
  * @property int $seconds_per_question
  * @property QuizStatus $status
  * @property bool $is_listed
@@ -40,7 +38,6 @@ class Quiz extends Model
         'user_id',
         'title',
         'description',
-        'mode',
         'seconds_per_question',
         'status',
         'is_listed',
@@ -50,7 +47,6 @@ class Quiz extends Model
     protected function casts(): array
     {
         return [
-            'mode' => QuizMode::class,
             'status' => QuizStatus::class,
             'is_listed' => 'boolean',
             'published_at' => 'datetime',
@@ -75,7 +71,6 @@ class Quiz extends Model
     public const IMMUTABLE_ATTRIBUTES = [
         'title',
         'description',
-        'mode',
         'seconds_per_question',
         'user_id',
         'ulid',

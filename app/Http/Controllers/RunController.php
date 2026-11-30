@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Run\AnswerQuestion;
 use App\Actions\Run\StartCasualRun;
-use App\Actions\Run\StartRun;
 use App\Actions\Run\SubmitCasualRun;
-use App\Enums\QuizMode;
-use App\Http\Requests\AnswerRunRequest;
 use App\Http\Requests\SubmitCasualRunRequest;
 use App\Models\Quiz;
 use App\Models\QuizRun;
@@ -31,69 +27,29 @@ use Illuminate\Http\Request;
 final class RunController
 {
     /**
-     * R5.1 — POST /q/{quiz}/runs
+     * R5.1 + R13.1 — POST /q/{quiz}/runs
+     *
+     * One payload now. The second branch here used to pick between the strict
+     * and casual starters off `$quiz->mode`, with a comment explaining that
+     * the mode was the quiz's and never the client's, so nobody could ask for
+     * the casual payload on a strict quiz and walk away with the answers.
+     * There is only one payload left, so there is nothing left to ask for.
      */
     public function store(
         Request $request,
         Quiz $quiz,
-        StartRun $startRun,
         StartCasualRun $startCasualRun,
     ): JsonResponse {
         // Published -> anyone, guests included. Draft or unpublished -> the
         // creator only, which is how test-playing a draft works.
         abort_unless($request->user()?->can('view', $quiz) ?? $quiz->status->isPubliclyPlayable(), 403);
 
-        abort_unless($startRun->canStart($quiz), 422, 'This quiz has no questions yet.');
+        abort_unless($quiz->questions()->exists(), 422, 'This quiz has no questions yet.');
 
-        $user = $request->user();
-        $guestToken = GuestToken::fromRequest($request);
-
-        /*
-         * One route, two payloads. The mode is the quiz's, never the client's:
-         * a player cannot ask for the casual payload on a strict quiz and
-         * walk away with the answers.
-         */
-        $payload = $quiz->mode === QuizMode::Casual
-            ? $startCasualRun->handle($quiz, $user, $guestToken)
-            : $startRun->handle($quiz, $user, $guestToken);
-
-        return response()->json($payload, 201);
-    }
-
-    /**
-     * R5.2 — POST /runs/{run}/answers
-     */
-    public function answer(
-        AnswerRunRequest $request,
-        QuizRun $run,
-        AnswerQuestion $answerQuestion,
-    ): JsonResponse {
-        // R5.12 — the run's owner, and nobody else.
-        abort_unless(
-            $run->isOwnedBy($request->user(), GuestToken::fromRequest($request)),
-            403,
+        return response()->json(
+            $startCasualRun->handle($quiz, $request->user(), GuestToken::fromRequest($request)),
+            201,
         );
-
-        abort_if($run->mode !== QuizMode::Strict, 422, 'This run is not a strict run.');
-
-        // A finished run is gone, not an error worth a 500.
-        abort_if($run->status->isFinished(), 409, 'This run has already finished.');
-
-        /*
-         * R5.3 — the moment the request ARRIVED, not the moment we got round
-         * to it. REQUEST_TIME_FLOAT is set by PHP at the start of the request,
-         * so our own queueing and boot time are not charged to the player.
-         */
-        $receivedAt = (float) ($request->server('REQUEST_TIME_FLOAT') ?? microtime(true));
-
-        $payload = $answerQuestion->handle(
-            $run,
-            $request->displayedIndex(),
-            $request->reportedReason(),
-            $receivedAt,
-        );
-
-        return response()->json($payload);
     }
 
     /**
@@ -112,8 +68,6 @@ final class RunController
             $run->isOwnedBy($request->user(), GuestToken::fromRequest($request)),
             403,
         );
-
-        abort_if($run->mode !== QuizMode::Casual, 422, 'This run is not a casual run.');
 
         abort_if($run->status->isFinished(), 409, 'This run has already finished.');
 

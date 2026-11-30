@@ -28,7 +28,7 @@ it('shows the quiz details to a guest', function () {
     $quiz = Quiz::factory()
         ->for($creator)
         ->published()
-        ->strict()
+        
         ->withQuestions(6)
         ->withUpvotes(4)
         ->withStats(runs: 20)
@@ -39,7 +39,6 @@ it('shows the quiz details to a guest', function () {
     expect($props['quiz'])->toMatchArray([
         'title' => 'Phrasal verbs',
         'description' => 'The awkward ones.',
-        'mode' => 'strict',
         'seconds_per_question' => 7,
         'question_count' => 6,
         'upvotes_count' => 4,
