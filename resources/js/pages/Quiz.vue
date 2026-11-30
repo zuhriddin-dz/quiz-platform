@@ -143,19 +143,14 @@ watch(phase, (now, before) => {
     }
 
     /*
-     * R10.2 — one sound at the END of the run, not one per answer. A win or
-     * fail noise on every question would be relentless at 2-10 seconds each,
-     * and the result screen is where the outcome actually lands.
+     * R10.2 — the loop stops when the run ends, and nothing replaces it.
+     *
+     * There were win and fail stings here, banded on the score. They are gone
+     * deliberately: the result screen already says how it went, in a number
+     * and in words, and a sting on top of that was one flourish too many.
      */
     if (now === 'finished') {
-        const result = run!.result.value;
-        const perfect = result !== null && result.correct_count === result.question_count;
-
-        if (perfect) {
-            sound.playWin();
-        } else {
-            sound.playFail();
-        }
+        sound.stopLoop();
 
         return;
     }

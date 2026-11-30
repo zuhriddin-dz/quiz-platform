@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 
 <template>
     <header class="border-border-subtle bg-bg/85 border-b backdrop-blur-sm">
-        <div class="mx-auto flex max-w-6xl items-center gap-5 px-6 py-3.5">
+        <div class="mx-auto flex max-w-7xl items-center gap-5 px-6 py-3.5">
             <!-- The wordmark is serif, like the quiz titles and prompts: the
                  one place the identity is stated outright. -->
             <Link href="/" class="font-display shrink-0 text-xl leading-none tracking-tight" aria-label="Quiz — home">

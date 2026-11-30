@@ -7,7 +7,8 @@ use App\Models\QuizUserStat;
 use App\Models\User;
 
 /**
- * Phase 7 gate — R7.6 and the sidebar half of R7.7.
+ * Phase 7 gate — R7.6. The sidebar half of R7.7 went with the sidebar
+ * itself (R13.2); this history is now reached from the avatar menu.
  */
 
 // -------------------------------------------------------------------- R7.6
@@ -102,41 +103,6 @@ it('keeps the creator’s own draft replayable in their history', function () {
 });
 
 // -------------------------------------------------------------------- R7.7
-
-it('shares the five most recent plays with every page', function () {
-    $player = User::factory()->create();
-
-    foreach (range(1, 7) as $index) {
-        QuizUserStat::factory()
-            ->for($player)
-            ->for(Quiz::factory()->published()->withQuestions(5)->create(['title' => "Quiz {$index}"]))
-            ->lastPlayed(now()->subMinutes(10 - $index))
-            ->create();
-    }
-
-    $recent = $this->actingAs($player)->get(route('home'))
-        ->viewData('page')['props']['recent_plays'];
-
-    expect($recent)->toHaveCount(5)
-        // Most recent first: quiz 7 was played last.
-        ->and($recent[0]['title'])->toBe('Quiz 7');
-});
-
-it('shares nothing for a guest, so the sidebar shows the sign-in card', function () {
-    expect($this->get(route('home'))->viewData('page')['props']['recent_plays'])->toBeNull();
-});
-
-it('marks an unavailable quiz in the recent list too', function () {
-    $player = User::factory()->create();
-    $quiz = Quiz::factory()->unpublished()->withQuestions(5)->create();
-
-    QuizUserStat::factory()->for($player)->for($quiz)->create();
-
-    $recent = $this->actingAs($player)->get(route('home'))
-        ->viewData('page')['props']['recent_plays'];
-
-    expect($recent[0]['is_playable'])->toBeFalse();
-});
 
 it('never leaks an email through the shared props', function () {
     $player = User::factory()->create(['email' => 'private@example.com']);

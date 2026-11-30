@@ -126,9 +126,7 @@ return [
     */
 
     'sounds' => [
-        'game_loop' => '/sounds/game-loop.mp3',
-        'fail' => '/sounds/fail.mp3',
-        'win' => '/sounds/win.mp3',
+        'game_loop' => '/sounds/game-loop.wav',
     ],
 
 ];

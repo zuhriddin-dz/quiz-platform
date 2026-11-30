@@ -120,8 +120,8 @@ it('moves last_played_at forward on every attempt', function () {
 
     finishedRun($quiz, $player, score: 100);
 
-    // It drives the sidebar's "recent plays" ordering, so it has to move even
-    // when nothing about the score changed.
+    // It orders My plays, so it has to move even when nothing about the
+    // score changed.
     expect(QuizUserStat::sole()->last_played_at->timestamp)->toBeGreaterThan($firstPlay->timestamp)
         ->and(QuizUserStat::sole()->attempts)->toBe(2);
 });

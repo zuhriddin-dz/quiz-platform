@@ -9,7 +9,6 @@
  * Colours come from semantic tokens only (see resources/css/app.css), so this
  * file names roles — surface, border-subtle, text-muted — and never a hue.
  */
-import Sidebar from '@/components/Sidebar.vue';
 import TopBar from '@/components/TopBar.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -44,17 +43,6 @@ onBeforeUnmount(() => {
 
 const search = computed<string | null>(() => (page.props.filters as { q?: string | null } | undefined)?.q ?? null);
 
-const signedIn = computed<boolean>(() => page.props.auth?.user != null);
-
-/*
- * "Recent plays" is a player's own history. On the Studio it is answering a
- * question nobody is asking while authoring, and it costs the composer 208px
- * of the width it actually needs — so creator pages get the full container.
- */
-const isStudio = computed<boolean>(() => String(page.component ?? '').startsWith('studio/'));
-
-const showSidebar = computed<boolean>(() => signedIn.value && !isStudio.value);
-
 /* Shared by Inertia from config('app.name'), so the footer and the
  * legal pages always agree on what the site is called. */
 const appName = computed<string>(() => (page.props.app_name as string | undefined) ?? 'Quiz');
@@ -72,7 +60,7 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
         <TopBar :search="search" />
 
         <!-- Flash messages from the lifecycle redirects (Phase 4). -->
-        <div v-if="flash.status || flash.error" class="mx-auto max-w-6xl px-6 pt-5">
+        <div v-if="flash.status || flash.error" class="mx-auto max-w-7xl px-6 pt-5">
             <p v-if="flash.status" class="border-border-subtle bg-surface rounded-lg border px-4 py-3 text-sm" role="status">
                 {{ flash.status }}
             </p>
@@ -81,24 +69,24 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
             </p>
         </div>
 
-        <div class="mx-auto flex max-w-6xl gap-12 px-6 py-10">
-            <!-- Signed-in only, and never on the Studio. A guest has no
-                 recent plays, so for them this column would be empty — and an
-                 empty 208px gutter on the landing page is worse than none. -->
-            <div v-if="showSidebar" class="hidden lg:block">
-                <Sidebar />
-            </div>
+        <!--
+            One column, full width.
 
-            <div class="min-w-0 flex-1" :aria-busy="loading">
-                <slot />
-            </div>
+            There was a 208px "Recent plays" rail here. It was a player's own
+            history shown beside everything — including, for a first-time
+            visitor, an empty box reading "Nothing yet" next to the landing
+            hero. It cost every page a fifth of its width to say nothing, and
+            the same history is one click away under the avatar menu.
+        -->
+        <div class="mx-auto max-w-7xl px-6 py-10" :aria-busy="loading">
+            <slot />
         </div>
 
         <!-- Google's OAuth consent screen requires both of these as public
              URLs, and a link nobody can find is not really public. Quiet, but
              on every page. -->
         <footer class="border-border-subtle mt-16 border-t">
-            <div class="text-text-muted mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-6 text-xs">
+            <div class="text-text-muted mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-6 text-xs">
                 <span>{{ appName }}</span>
                 <Link href="/privacy" class="hover:text-text underline underline-offset-4">Privacy</Link>
                 <Link href="/terms" class="hover:text-text underline underline-offset-4">Terms</Link>

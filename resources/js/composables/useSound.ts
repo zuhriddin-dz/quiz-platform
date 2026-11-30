@@ -20,10 +20,13 @@ import { readonly, ref } from 'vue';
 
 const STORAGE_KEY = 'quiz.muted';
 
+/*
+ * One sound. There were win and fail stings at the end of a run; they were
+ * cut, because the result screen already says how it went in a number and in
+ * words, and a sting on top of that was one flourish too many.
+ */
 const SOURCES = {
-    gameLoop: '/sounds/game-loop.mp3',
-    fail: '/sounds/fail.mp3',
-    win: '/sounds/win.mp3',
+    gameLoop: '/sounds/game-loop.wav',
 } as const;
 
 type Slot = keyof typeof SOURCES;
@@ -62,12 +65,8 @@ function element(slot: Slot): HTMLAudioElement | null {
 
         audio.preload = 'none';
 
-        if (slot === 'gameLoop') {
-            audio.loop = true;
-            audio.volume = 0.35;
-        } else {
-            audio.volume = 0.6;
-        }
+        audio.loop = true;
+        audio.volume = 0.35;
 
         elements.set(slot, audio);
     }
@@ -125,13 +124,5 @@ export function useSound() {
 
         startLoop: () => play('gameLoop'),
         stopLoop: () => stop('gameLoop'),
-        playFail: () => {
-            stop('gameLoop');
-            play('fail');
-        },
-        playWin: () => {
-            stop('gameLoop');
-            play('win');
-        },
     };
 }
