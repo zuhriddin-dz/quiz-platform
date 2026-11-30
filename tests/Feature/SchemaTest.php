@@ -155,10 +155,10 @@ it('hides public stats until there are ten counted runs', function () {
     $thick = Quiz::factory()->published()->withStats(runs: 20, averageFraction: 0.25)->create();
 
     expect($thin->hasEnoughRuns())->toBeFalse()
-        ->and($thin->passRate())->toBeNull()
-        ->and($thin->averageReached())->toBeNull()
-        ->and($thick->passRate())->toBe(0.25)
-        ->and($thick->averageReached())->toBe(3.0);
+        ->and($thin->averageScoreFraction())->toBeNull()
+        ->and($thin->averageScore())->toBeNull()
+        ->and($thick->averageScoreFraction())->toBe(0.25)
+        ->and($thick->averageScore())->toBe(25.0);
 });
 
 // -------------------------------------------------------------------- R2.6

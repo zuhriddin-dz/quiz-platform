@@ -22,7 +22,7 @@ export type PlayQuestion = {
 /** R12.2 — the scoring constants, sent with every run from config/quiz.php. */
 export type ScoringRules = {
     points_per_question: number;
-    correct_base_fraction: number;
+    base_fraction: number;
     max_score: number;
 };
 

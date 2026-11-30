@@ -108,7 +108,7 @@ it('stores no option permutation for a casual run', function () {
 
 // -------------------------------------------------------------- R6.3 / R6.4
 
-it('scores full marks when every submitted answer is genuinely correct', function () {
+it('scores every question when the whole log is genuinely correct', function () {
     $quiz = casualQuiz(5);
     $player = User::factory()->create();
 
@@ -418,13 +418,19 @@ it('reuses the same end-of-run bookkeeping as strict mode', function () {
     $this->actingAs($player)
         ->postJson(route('runs.submit', QuizRun::sole()), ['answers' => honestLog($quiz)])
         ->assertJsonPath('attempt', 1)
-        ->assertJsonPath('best_score', 100)
+        /*
+         * 95, not 100. `honestLog` reports 1200ms on a 5-second timer, so each
+         * correct answer scores round(20 * (0.7 + 0.3 * 0.76)) = 19 rather
+         * than the full 20. That IS the speed bonus working — a run with the
+         * same answers submitted faster scores higher.
+         */
+        ->assertJsonPath('best_score', 95)
         ->assertJsonPath('is_best', true);
 
     $quiz->refresh();
 
     expect($quiz->runs_count)->toBe(1)
-        ->and($quiz->score_sum)->toBe(100)
+        ->and($quiz->score_sum)->toBe(95)
         ->and($quiz->max_score_sum)->toBe(100);
 });
 

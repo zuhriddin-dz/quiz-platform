@@ -59,7 +59,9 @@ it('accepts a correct answer well inside the timer', function () {
         ['displayed_index' => correctDisplayedIndex($run)],
     );
 
-    $response->assertOk()->assertJsonPath('verdict', 'correct');
+    // R12.1 — 'next' rather than 'correct': the verdict now describes what
+    // happens to the RUN, and whether this answer was right is its own field.
+    $response->assertOk()->assertJsonPath('verdict', 'next')->assertJsonPath('correct', true);
 
     expect($run->fresh()->status)->toBe(RunStatus::InProgress)
         // R12.1 — the run continues; what a late answer costs is its points.
@@ -81,7 +83,11 @@ it('accepts a correct answer that is past the timer but inside grace', function 
     $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['displayed_index' => correctDisplayedIndex($run)])
         ->assertOk()
-        ->assertJsonPath('verdict', 'correct');
+        ->assertJsonPath('verdict', 'next')
+        ->assertJsonPath('correct', true)
+        // Inside the grace window the answer counts, and scores the floor:
+        // the grace forgives latency, it does not pay for it.
+        ->assertJsonPath('points', 14);
 });
 
 it('counts a correct answer just beyond grace as a timeout', function () {
@@ -90,7 +96,9 @@ it('counts a correct answer just beyond grace as a timeout', function () {
     $this->actingAs($player)
         ->postJson(route('runs.answer', $run), ['displayed_index' => correctDisplayedIndex($run)])
         ->assertOk()
-        ->assertJsonPath('verdict', 'failed')
+        ->assertJsonPath('verdict', 'next')
+        ->assertJsonPath('correct', false)
+        ->assertJsonPath('points', 0)
         ->assertJsonPath('failure_reason', 'timeout');
 
     $run->refresh();

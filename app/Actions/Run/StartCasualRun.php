@@ -75,7 +75,7 @@ final class StartCasualRun
                      * submit. Both sides read `config/quiz.php`.
                      */
                     'points_per_question' => Scoring::max(),
-                    'correct_base_fraction' => Scoring::base(),
+                    'base_fraction' => Scoring::base(),
                     'max_score' => Scoring::maxScore($questions->count()),
 
                     // The browser needs the salt to hash what the player

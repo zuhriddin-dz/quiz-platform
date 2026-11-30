@@ -32,7 +32,7 @@ return [
     |
     |     points = round(MAX * (BASE + (1 - BASE) * remaining))
     |
-    | `correct_base_fraction` is what a correct answer is worth with no time
+    | `base_fraction` is what a correct answer is worth with no time
     | left, as a fraction of the maximum. At 0.70, a right answer at the buzzer
     | scores 14 of 20 and an instant one scores 20.
     |
@@ -45,7 +45,7 @@ return [
 
     'scoring' => [
         'points_per_question' => (int) env('QUIZ_POINTS_PER_QUESTION', 20),
-        'correct_base_fraction' => (float) env('QUIZ_CORRECT_BASE', 0.70),
+        'base_fraction' => (float) env('QUIZ_SCORE_BASE', 0.70),
     ],
 
     /*

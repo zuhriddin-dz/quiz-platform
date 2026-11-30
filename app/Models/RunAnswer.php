@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $is_correct
  * @property FailureReason|null $failure_reason
  * @property int $time_ms
+ * @property int $points
  */
 class RunAnswer extends Model
 {
@@ -36,6 +37,7 @@ class RunAnswer extends Model
         'is_correct',
         'failure_reason',
         'time_ms',
+        'points',
     ];
 
     protected function casts(): array
@@ -45,6 +47,7 @@ class RunAnswer extends Model
             'failure_reason' => FailureReason::class,
             'chosen_option_index' => 'integer',
             'time_ms' => 'integer',
+            'points' => 'integer',
         ];
     }
 

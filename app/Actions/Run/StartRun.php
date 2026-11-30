@@ -89,7 +89,7 @@ final class StartRun
                      * a formula drift.
                      */
                     'points_per_question' => Scoring::max(),
-                    'correct_base_fraction' => Scoring::base(),
+                    'base_fraction' => Scoring::base(),
                     'max_score' => Scoring::maxScore(count($questionOrder)),
                 ],
                 // Step 3 — one question, and QuestionPayload guarantees it

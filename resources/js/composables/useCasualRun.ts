@@ -244,7 +244,7 @@ export function useCasualRun(quizUlid: string) {
             runId.value = started.run.id;
             secondsPerQuestion.value = started.run.seconds_per_question;
             pointsPerQuestion.value = started.run.points_per_question;
-            baseFraction.value = started.run.correct_base_fraction;
+            baseFraction.value = started.run.base_fraction;
             maxScore.value = started.run.max_score;
 
             // Hashing happens here, during the countdown, so the first click

@@ -80,6 +80,6 @@ final class Scoring
 
     public static function base(): float
     {
-        return (float) config('quiz.scoring.correct_base_fraction');
+        return (float) config('quiz.scoring.base_fraction');
     }
 }
