@@ -87,8 +87,7 @@ credentials apart. The app reads whichever pair is in its environment.
 
 ```json
 "build":  { "builder": "DOCKERFILE", "dockerfilePath": "docker/app/Dockerfile" }
-"deploy": { "preDeployCommand": "sh -c \"php artisan migrate --force\"",
-            "healthcheckPath": "/up",
+"deploy": { "healthcheckPath": "/up",
             "restartPolicyType": "ON_FAILURE",
             "numReplicas": 1,
             "sleepApplication": false }
@@ -251,14 +250,30 @@ URIs lets the same credentials serve local development and production; the app u
 | Stage | What should happen |
 |---|---|
 | Build | five Docker stages; the `build` stage runs `composer install --no-dev`, `npm ci`, `composer dump-autoload`, `key:generate`, `npm run build`, then deletes `node_modules` and the throwaway `.env` |
-| Pre-deploy | `php artisan migrate --force` lists **nine** migrations |
+| Boot | `start-container.sh` guards on `DB_URL`, caches config/routes/views, then runs `php artisan migrate --force` |
 | Boot | `start-container.sh` runs `config:cache`, `route:cache`, `view:cache`, then `exec frankenphp run` |
 | Healthcheck | `GET /up` → 200 |
 
-**Check the pre-deploy log explicitly.** There are community reports that pre-deploy containers do
-not always resolve service reference variables, so `migrate` can run against no database and still
-exit 0. Confirm it actually listed the nine migrations. If it did not, remove `preDeployCommand`
-from `railway.json` and run migrations once from the service shell instead.
+**Migrations run at BOOT, not pre-deploy — and this was learned the hard way.**
+
+They lived in `preDeployCommand` so that a failed migration aborted the deploy rather than booting
+a half-migrated app. That is the better shape in principle, and it failed in practice on
+2026-11-30: the pre-deploy container did not resolve the `${{Postgres.DATABASE_URL}}` reference, so
+`DB_URL` arrived empty.
+
+Laravel's default connection is `env('DB_CONNECTION', 'sqlite')`. With no `DB_URL`, `migrate
+--force` quietly created a SQLite file **inside the pre-deploy container**, migrated that, exited 0
+and was thrown away. Postgres saw nothing, the deploy went green, and the app 500'd on the first
+write to a column that did not exist. Only `/q/{ulid}/runs` broke, because missing columns read
+back as `null` on a SELECT and the pages rendered fine.
+
+`start-container.sh` now refuses to boot when neither `DB_URL` nor `DB_HOST` is set, which turns
+that silent wrong-database migration into a loud failure. `set -e` covers the rest: a failed
+migration exits the script, the healthcheck never passes, and Railway keeps the previous deployment
+live.
+
+**Read the boot log after a deploy that adds a migration.** If it says "Nothing to migrate", the
+container is talking to the wrong database.
 
 The build takes a while — the `base` stage compiles PHP extensions and the `toolchain` stage installs
 Node. Railway caches layers between deploys, so later ones are much faster.
@@ -306,7 +321,7 @@ automated test covers them:
 | Deploy log empty when a boot fails | `LOG_CHANNEL` still `stack` | set `stderr` |
 | `Vite manifest not found` | the build stage did not produce `public/build` | check the build log for the `npm run build` step |
 | Answers return 419 | the `csrf-token` meta tag is missing from `app.blade.php` | restore it; the play loop posts with `fetch()` and reads it |
-| No tables / `relation does not exist` | pre-deploy migration did not actually run | see step 6 |
+| No tables / `relation does not exist` | migration ran against the wrong database | check the boot log for the migration list; see step 6 |
 | Scores look too generous | timings are client-reported since R13.1 | by design — strict mode was removed; see PLAN.md Phase 13 |
 | Everyone behind one office IP gets 429 | should not happen — fixed by `GuestToken::fromRequest`'s cookie fallback | check that fallback is intact |
 
