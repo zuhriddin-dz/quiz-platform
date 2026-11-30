@@ -17,6 +17,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Support address
+    |--------------------------------------------------------------------------
+    |
+    | Shown on the privacy policy and terms, which Google's OAuth consent
+    | screen requires to be public URLs.
+    |
+    | No default on purpose. This repository is public, and a personal address
+    | committed to it is a permanent spam target -- so it is set in the hosting
+    | environment instead, and the pages simply omit the contact line until it
+    | is. Set SUPPORT_EMAIL before publishing the consent screen.
+    |
+    */
+
+    'support_email' => env('SUPPORT_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

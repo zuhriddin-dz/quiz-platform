@@ -11,7 +11,7 @@
  */
 import Sidebar from '@/components/Sidebar.vue';
 import TopBar from '@/components/TopBar.vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const page = usePage();
@@ -45,6 +45,10 @@ onBeforeUnmount(() => {
 const search = computed<string | null>(() => (page.props.filters as { q?: string | null } | undefined)?.q ?? null);
 
 const signedIn = computed<boolean>(() => page.props.auth?.user != null);
+
+/* Shared by Inertia from config('app.name'), so the footer and the
+ * legal pages always agree on what the site is called. */
+const appName = computed<string>(() => (page.props.app_name as string | undefined) ?? 'Quiz');
 
 const flash = computed(() => (page.props.flash ?? {}) as { status?: string | null; error?: string | null });
 </script>
@@ -80,6 +84,17 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
                 <slot />
             </div>
         </div>
+
+        <!-- Google's OAuth consent screen requires both of these as public
+             URLs, and a link nobody can find is not really public. Quiet, but
+             on every page. -->
+        <footer class="border-border-subtle mt-16 border-t">
+            <div class="text-text-muted mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-6 text-xs">
+                <span>{{ appName }}</span>
+                <Link href="/privacy" class="hover:text-text underline underline-offset-4">Privacy</Link>
+                <Link href="/terms" class="hover:text-text underline underline-offset-4">Terms</Link>
+            </div>
+        </footer>
     </div>
 </template>
 

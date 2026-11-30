@@ -30,6 +30,9 @@ final class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
 
+            // Used by the footer and the legal pages.
+            'app_name' => config('app.name'),
+
             'auth' => [
                 'user' => $user === null ? null : [
                     'id' => $user->id,

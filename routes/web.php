@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PlaysController;
 use App\Http\Controllers\QuizPageController;
 use App\Http\Controllers\RunController;
@@ -56,3 +57,17 @@ Route::get('plays', [PlaysController::class, 'index'])
 
 require __DIR__.'/auth.php';
 require __DIR__.'/studio.php';
+
+/*
+|--------------------------------------------------------------------------
+| Legal
+|--------------------------------------------------------------------------
+|
+| Public and unauthenticated, because Google fetches both URLs while
+| reviewing the OAuth consent screen and a visitor must be able to read them
+| before deciding to sign in.
+|
+*/
+
+Route::get('privacy', [LegalController::class, 'privacy'])->name('privacy');
+Route::get('terms', [LegalController::class, 'terms'])->name('terms');
