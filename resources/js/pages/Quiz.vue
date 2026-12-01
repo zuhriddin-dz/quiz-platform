@@ -130,34 +130,37 @@ const isChecking = computed(() => phase.value === 'checking');
 const inRun = computed(() => !props.unavailable && phase.value !== 'idle');
 
 /* ------------------------------------------------------------------- sound
- * R10.2 — the three slots, driven off the phase rather than off individual
- * events, so there is exactly one place that decides what is audible.
+ * R10.2 — two slots, driven off the ANSWER, so there is exactly one place
+ * that decides what is audible.
  */
 const sound = useSound();
 
-watch(phase, (now) => {
-    if (props.unavailable) return;
+/*
+ * One sound per question: `win` when the answer was right, `fail` when it was
+ * not. It is the answer the player is waiting on, so that is the moment the
+ * sound belongs to — a single sting at the end of a run cannot tell you which
+ * question you lost.
+ *
+ * A timeout and a tab left both play `fail` as well. They score the same zero
+ * as a wrong pick, and a question that goes silent is read as the app having
+ * missed the input rather than as having lost the point.
+ *
+ * There is no sound at the finish any more. The last answer's sting plays
+ * about a second before the result screen appears, and two in a row read as
+ * one noise that stuttered. There is still no background bed: it would
+ * compete with the player's own reading of the question.
+ *
+ * The watcher is on `outcome` rather than on `phase`, because `outcome` is a
+ * fresh object per answer — so two identical verdicts in a row are two
+ * events, which is what the player just did.
+ */
+watch(outcome, (now) => {
+    if (props.unavailable || now === null) return;
 
-    /*
-     * R10.2 — one sound, at the END of a run. Not one per answer: a sting on
-     * every question would be relentless at 2-10 seconds each, and there is
-     * no background bed either, because it would compete with the player
-     * reading the question.
-     *
-     * Banded on the SCORE, not on perfection. Under sudden death an imperfect
-     * run was a run you died in, so a fail noise fitted; under R12.2 it would
-     * mean scoring 95 of 100 and being played a failure. Half is the line:
-     * above it you mostly knew the material, below it you mostly did not.
-     */
-    if (now === 'finished') {
-        const result = run!.result.value;
-        const fraction = result !== null && result.max_score > 0 ? result.score / result.max_score : 0;
-
-        if (fraction >= 0.5) {
-            sound.playWin();
-        } else {
-            sound.playFail();
-        }
+    if (now.correct) {
+        sound.playWin();
+    } else {
+        sound.playFail();
     }
 });
 

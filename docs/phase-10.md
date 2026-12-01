@@ -32,14 +32,20 @@ there is a test for that too.
 
 ## Sound (R10.2, R10.3)
 
-Three slots in `useSound`, with **module-scoped state**: the toggle lives in the top bar and
-playback happens on the quiz page, so they have to share one mute flag and one set of audio
-elements. Calling `useSound()` twice returns the same thing.
+> **Superseded.** This section describes three slots driven off the run phase, with `win` on
+> `passed` and `fail` on `failed`. Those phases went with Phase 12, the background loop was cut,
+> and the stings now fire **per answered question**. What is still true is the module-scoped state,
+> the autoplay reasoning and the `public/` deviation below.
+> Current behaviour: [`public/sounds/README.md`](../public/sounds/README.md).
 
-Playback is driven off the **run phase**, not off individual events, so one `watch` decides
-everything that is audible: loop on `countdown`, win on `passed`, fail on `failed`, silence on a
-return to `idle`. The loop starting at the countdown is always inside the user gesture that pressed
-Start, which is what satisfies browser autoplay policy — nothing plays on page load.
+`useSound` keeps **module-scoped state**: the toggle lives beside the Start button and playback
+happens on the quiz page, so they have to share one mute flag and one set of audio elements.
+Calling `useSound()` twice returns the same thing.
+
+One `watch` decides everything that is audible — now on the answer `outcome` rather than on the
+phase, because an outcome is a fresh object per answer, so two identical verdicts in a row are two
+events. Every sound follows either the Start click or an answer click, so all of them are inside a
+user gesture, which is what satisfies browser autoplay policy — nothing plays on page load.
 
 Every `localStorage` access is wrapped (R10.3). Safari in private mode throws on `setItem`, and an
 exception there would take the whole play screen down over a mute button.
