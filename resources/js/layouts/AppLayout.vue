@@ -10,10 +10,12 @@
  * file names roles — surface, border-subtle, text-muted — and never a hue.
  */
 import TopBar from '@/components/TopBar.vue';
+import { useI18n } from '@/composables/useI18n';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const page = usePage();
+const { t } = useI18n();
 
 /*
  * R10.4 — the loading state, in one place rather than per page. Explore's
@@ -53,7 +55,7 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
 <template>
     <div class="bg-bg text-text min-h-screen">
         <!-- R10.4 — a thin indeterminate bar while a visit is in flight. -->
-        <div v-if="loading" class="bg-surface-sunken fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden" role="status" aria-label="Loading">
+        <div v-if="loading" class="bg-surface-sunken fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden" role="status" :aria-label="t('nav.loading')">
             <div class="loading-bar bg-accent h-full w-1/3" />
         </div>
 
@@ -88,8 +90,8 @@ const flash = computed(() => (page.props.flash ?? {}) as { status?: string | nul
         <footer class="border-border-subtle mt-16 border-t">
             <div class="text-text-muted mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-6 text-xs">
                 <span>{{ appName }}</span>
-                <Link href="/privacy" class="hover:text-text underline underline-offset-4">Privacy</Link>
-                <Link href="/terms" class="hover:text-text underline underline-offset-4">Terms</Link>
+                <Link href="/privacy" class="hover:text-text underline underline-offset-4">{{ t('nav.privacy') }}</Link>
+                <Link href="/terms" class="hover:text-text underline underline-offset-4">{{ t('nav.terms') }}</Link>
             </div>
         </footer>
     </div>

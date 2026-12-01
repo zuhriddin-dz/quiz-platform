@@ -42,19 +42,17 @@ final class CheckPublishable
         $count = $questions->count();
 
         if ($count < self::MIN_QUESTIONS) {
-            $blockers[] = sprintf(
-                'A quiz needs at least %d questions (it has %d).',
-                self::MIN_QUESTIONS,
-                $count,
-            );
+            $blockers[] = __('app.publish.too_few', [
+                'min' => self::MIN_QUESTIONS,
+                'total' => $count,
+            ]);
         }
 
         if ($count > self::MAX_QUESTIONS) {
-            $blockers[] = sprintf(
-                'A quiz can have at most %d questions (it has %d).',
-                self::MAX_QUESTIONS,
-                $count,
-            );
+            $blockers[] = __('app.publish.too_many', [
+                'max' => self::MAX_QUESTIONS,
+                'total' => $count,
+            ]);
         }
 
         // Report positions, not ids: that is what the creator sees in the editor.
@@ -64,21 +62,25 @@ final class CheckPublishable
             ->values();
 
         if ($incomplete->isNotEmpty()) {
-            $blockers[] = sprintf(
-                'Question%s %s %s a prompt, four distinct non-empty options and a correct answer.',
-                $incomplete->count() === 1 ? '' : 's',
-                $incomplete->join(', ', ' and '),
-                $incomplete->count() === 1 ? 'needs' : 'need',
-            );
+            /*
+             * R14.1 — `trans_choice`, not two hand-built halves. The English
+             * version only had to swap "Question"/"Questions" and
+             * "needs"/"need"; Russian inflects the noun as well, and in
+             * Uzbek neither word changes at all. Only whole sentences can
+             * carry that, which is what the plural forms in the language
+             * files are.
+             */
+            $blockers[] = trans_choice('app.publish.incomplete', $incomplete->count(), [
+                'positions' => $incomplete->join(', ', ' & '),
+            ]);
         }
 
         if ($quiz->seconds_per_question < self::MIN_SECONDS
             || $quiz->seconds_per_question > self::MAX_SECONDS) {
-            $blockers[] = sprintf(
-                'The timer must be between %d and %d seconds.',
-                self::MIN_SECONDS,
-                self::MAX_SECONDS,
-            );
+            $blockers[] = __('app.publish.timer', [
+                'min' => self::MIN_SECONDS,
+                'max' => self::MAX_SECONDS,
+            ]);
         }
 
         return $blockers;

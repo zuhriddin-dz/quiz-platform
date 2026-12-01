@@ -21,6 +21,7 @@ import RunResult from '@/components/play/RunResult.vue';
 import QuizCard from '@/components/QuizCard.vue';
 import SoundToggle from '@/components/SoundToggle.vue';
 import { useCasualRun } from '@/composables/useCasualRun';
+import { useI18n } from '@/composables/useI18n';
 import { usePointerLayout } from '@/composables/usePointerLayout';
 import { useSound } from '@/composables/useSound';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -79,6 +80,7 @@ const quiz = computed(() => props.quiz as FullQuiz);
  * R13.1 — there is one engine. This block used to hold a pair of every value
  * below, picking between `strict!` and `casual!` on the quiz's mode. */
 const { hasKeyboardLayout } = usePointerLayout();
+const { t } = useI18n();
 
 const run = props.unavailable ? null : useCasualRun(quiz.value.ulid);
 
@@ -133,34 +135,31 @@ const inRun = computed(() => !props.unavailable && phase.value !== 'idle');
  */
 const sound = useSound();
 
-watch(phase, (now, before) => {
+watch(phase, (now) => {
     if (props.unavailable) return;
 
-    if (now === 'countdown') {
-        sound.startLoop();
-
-        return;
-    }
-
     /*
-     * R10.2 — the loop stops when the run ends, and nothing replaces it.
+     * R10.2 — one sound, at the END of a run. Not one per answer: a sting on
+     * every question would be relentless at 2-10 seconds each, and there is
+     * no background bed either, because it would compete with the player
+     * reading the question.
      *
-     * There were win and fail stings here, banded on the score. They are gone
-     * deliberately: the result screen already says how it went, in a number
-     * and in words, and a sting on top of that was one flourish too many.
+     * Banded on the SCORE, not on perfection. Under sudden death an imperfect
+     * run was a run you died in, so a fail noise fitted; under R12.2 it would
+     * mean scoring 95 of 100 and being played a failure. Half is the line:
+     * above it you mostly knew the material, below it you mostly did not.
      */
     if (now === 'finished') {
-        sound.stopLoop();
+        const result = run!.result.value;
+        const fraction = result !== null && result.max_score > 0 ? result.score / result.max_score : 0;
 
-        return;
-    }
-
-    if (now === 'idle' && before !== undefined) {
-        sound.stopLoop();
+        if (fraction >= 0.5) {
+            sound.playWin();
+        } else {
+            sound.playFail();
+        }
     }
 });
-
-onBeforeUnmount(() => sound.stopLoop());
 
 /* ------------------------------------------------------------------ voting */
 const voting = ref(false);
@@ -193,6 +192,26 @@ const averageScore = computed(() =>
     props.stats?.average_score === null || props.stats?.average_score === undefined ? null : Math.round(props.stats.average_score),
 );
 
+/*
+ * The status word inside "it is a draft", lower-cased so it reads as part of
+ * the sentence rather than as a label. Taken from the Studio's own pill
+ * strings, so a draft is called the same thing in both places.
+ */
+const statusWord = computed<string>(() => t(`studio.status_${quiz.value.status}`).toLocaleLowerCase());
+
+/*
+ * Which verdict the last answer earned, as a key rather than a sentence. The
+ * nested ternary this replaces built the English words inline, where no
+ * translation could reach them.
+ */
+const verdictKey = computed<string>(() => {
+    if (outcome.value?.correct) return 'correct';
+    if (outcome.value?.failure_reason === 'timeout') return 'times_up';
+    if (outcome.value?.failure_reason === 'focus_lost') return 'tab_left';
+
+    return 'wrong';
+});
+
 const onKeydown = (event: KeyboardEvent): void => {
     if (props.unavailable || !hasKeyboardLayout.value || event.key !== 'Enter') return;
     if (phase.value === 'countdown' || isPlaying.value) return;
@@ -211,7 +230,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     <!-- R4.4 — unpublished, and not the creator -->
     <div v-if="unavailable" class="border-border-subtle bg-surface/60 rounded-xl border border-dashed px-6 py-16 text-center">
         <h1 class="font-display text-2xl">{{ quiz.title }}</h1>
-        <p class="text-text-muted mt-2 text-sm">This quiz is no longer available.</p>
+        <p class="text-text-muted mt-2 text-sm">{{ t('quiz.unavailable_body') }}</p>
     </div>
 
     <div v-else class="max-w-2xl">
@@ -230,14 +249,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             </p>
 
             <div class="text-text-muted mt-5 flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
-                <span>{{ quiz.question_count }} questions</span>
+                <span>{{ t('card.questions', { count: quiz.question_count }) }}</span>
                 <span aria-hidden="true">·</span>
-                <span>{{ quiz.seconds_per_question }}s each</span>
+                <span>{{ t('card.seconds_each', { count: quiz.seconds_per_question }) }}</span>
                 <span aria-hidden="true">·</span>
-                <span class="tabular-nums">{{ quiz.runs_count }} plays</span>
+                <span class="tabular-nums">{{ t('card.plays', { count: quiz.runs_count }) }}</span>
             </div>
 
-            <p v-if="quiz.status !== 'published'" class="text-text-muted mt-4 text-xs">Only you can see this — it is a {{ quiz.status }}.</p>
+            <p v-if="quiz.status !== 'published'" class="text-text-muted mt-4 text-xs">{{ t('quiz.only_you', { status: statusWord }) }}</p>
         </header>
 
         <!-- Start (R7.3) -->
@@ -249,7 +268,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                     class="bg-accent text-on-accent hover:bg-accent-hover w-full rounded-xl px-8 py-4 text-base font-medium transition-colors disabled:opacity-50 sm:w-auto sm:px-12"
                     @click="start"
                 >
-                    Start
+                    {{ t('quiz.start') }}
                 </button>
 
                 <!-- R10.3 — the mute toggle lives HERE, not in the top bar.
@@ -260,10 +279,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <SoundToggle v-if="quiz.is_playable" />
             </div>
 
-            <p v-if="!quiz.is_playable" class="text-text-muted mt-3 text-sm">This quiz has no questions yet.</p>
+            <p v-if="!quiz.is_playable" class="text-text-muted mt-3 text-sm">{{ t('quiz.no_questions') }}</p>
             <p v-else class="text-text-muted mt-3 text-xs">
-                Answer faster to score more. A wrong answer, a timeout or leaving the tab scores nothing for that question.
-                <span v-if="hasKeyboardLayout">Press Enter to start.</span>
+                {{ t('quiz.how_it_scores') }}
+                <span v-if="hasKeyboardLayout">{{ t('quiz.press_enter') }}</span>
             </p>
 
             <p v-if="error" class="text-danger-text mt-4 text-sm">{{ error }}</p>
@@ -278,11 +297,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 :aria-pressed="has_voted"
                 :class="has_voted ? 'border-accent bg-accent text-on-accent' : 'border-border-strong hover:bg-surface-soft'"
                 class="border-border-subtle rounded-lg border px-4 py-1.5 text-sm font-medium tabular-nums transition-colors disabled:opacity-60"
-                :title="has_voted ? 'Remove your upvote' : 'Upvote this quiz'"
+                :title="has_voted ? t('quiz.remove_upvote') : t('quiz.upvote')"
                 @click="toggleVote"
             >
-                <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }}
-                <span class="sr-only">{{ has_voted ? 'upvoted' : 'upvotes' }}</span>
+                <span aria-hidden="true">▲ {{ quiz.upvotes_count }}</span>
+                <!-- The pressed state is already on the button; the label only
+                     has to say what the number counts. -->
+                <span class="sr-only">{{ t('card.upvotes', { count: quiz.upvotes_count }) }}</span>
             </button>
 
             <!-- R7.8 — clicking upvote as a guest prompts sign-in. -->
@@ -295,40 +316,40 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             </a>
 
             <span v-else class="text-text-muted text-sm tabular-nums">
-                <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }} — you cannot upvote your own quiz
+                <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }} — {{ t('quiz.own_quiz') }}
             </span>
         </div>
 
         <!-- R7.4 / R7.5 -->
         <div class="mb-10 grid gap-8 sm:grid-cols-2">
             <section v-if="stats">
-                <h2 class="label-eyebrow mb-3">How players do</h2>
+                <h2 class="label-eyebrow mb-3">{{ t('quiz.how_players_do') }}</h2>
 
                 <div v-if="stats.has_enough_runs" class="space-y-1">
                     <p class="font-display text-2xl tabular-nums">
                         {{ averageScore }}<span class="text-text-muted text-lg"> / {{ stats.max_score }}</span>
                     </p>
-                    <p class="text-text-muted text-sm tabular-nums">average score · {{ averageScorePercent }}%</p>
+                    <p class="text-text-muted text-sm tabular-nums">{{ t('quiz.average_score') }} · {{ averageScorePercent }}%</p>
                 </div>
 
-                <p v-else class="text-text-muted text-sm">Not enough plays yet.</p>
+                <p v-else class="text-text-muted text-sm">{{ t('quiz.not_enough') }}</p>
             </section>
 
             <section v-if="your_stats">
-                <h2 class="label-eyebrow mb-3">Your stats</h2>
+                <h2 class="label-eyebrow mb-3">{{ t('quiz.your_stats') }}</h2>
 
                 <div class="space-y-1">
                     <p class="font-display text-2xl tabular-nums">
                         {{ your_stats.best_score }}<span class="text-text-muted text-lg"> / {{ stats?.max_score }}</span>
                     </p>
-                    <p class="text-text-muted text-sm">best · {{ your_stats.attempts }} attempt{{ your_stats.attempts === 1 ? '' : 's' }}</p>
+                    <p class="text-text-muted text-sm">{{ t('quiz.best') }} · {{ t('quiz.attempts', { count: your_stats.attempts }) }}</p>
                 </div>
             </section>
         </div>
 
         <!-- R8.3 — one mixed list of up to 12 -->
         <section v-if="suggestions?.length" class="mt-12">
-            <h2 class="label-eyebrow mb-4">Try next</h2>
+            <h2 class="label-eyebrow mb-4">{{ t('quiz.try_next') }}</h2>
 
             <ul class="grid gap-4 sm:grid-cols-2">
                 <li v-for="suggestion in suggestions" :key="suggestion.ulid">
@@ -345,7 +366,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             class="night bg-bg text-text fixed inset-0 z-50 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            :aria-label="`Playing ${quiz.title}`"
+            :aria-label="t('play.playing', { title: quiz.title })"
         >
             <!-- The timer is the brightest, widest thing on screen. It freezes
                  during 'checking', which is the honest thing to show (R5.8). -->
@@ -362,9 +383,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         <!-- R12.2 — the score is visible while playing, because
                              points depend on speed and a player who cannot see
                              it accumulating has no reason to hurry. -->
-                        <span class="text-text ms-3 font-medium tabular-nums">{{ score }} pts</span>
+                        <span class="text-text ms-3 font-medium tabular-nums">{{ t('play.points_short', { count: score }) }}</span>
                         <span class="text-text-muted ms-3">
-                            {{ isChecking ? 'checking…' : `${timer.secondsLeft.value}s` }}
+                            {{ isChecking ? t('play.checking') : t('play.seconds_short', { count: timer.secondsLeft.value }) }}
                         </span>
                     </span>
                 </div>
@@ -402,15 +423,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                     <p v-if="showOptions" class="mt-8 min-h-8 text-center text-lg font-medium" aria-live="polite">
                         <template v-if="phase === 'feedback' && outcome">
                             <span :class="outcome.correct ? 'text-success-text' : 'text-danger-text'">
-                                {{
-                                    outcome.correct
-                                        ? 'Correct'
-                                        : outcome.failure_reason === 'timeout'
-                                          ? "Time's up"
-                                          : outcome.failure_reason === 'focus_lost'
-                                            ? 'Tab left'
-                                            : 'Wrong'
-                                }}
+                                {{ t(`play.${verdictKey}`) }}
                             </span>
                             <span class="text-text ms-2 tabular-nums">+{{ outcome.points }}</span>
                         </template>

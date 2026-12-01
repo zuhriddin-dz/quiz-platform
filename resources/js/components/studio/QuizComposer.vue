@@ -14,6 +14,7 @@
  * generated (how many questions, how long each one lasts). Those sit in a
  * quiet row rather than a panel, because most creators will leave them.
  */
+import { useI18n } from '@/composables/useI18n';
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -41,6 +42,8 @@ const form = useForm<{
     question_count: props.generation.default_questions,
     seconds_per_question: 6,
 });
+
+const { t } = useI18n();
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
@@ -92,14 +95,12 @@ const submit = (): void => {
                 <svg class="size-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
                     <path d="M6 0l1.3 3.4L10.7 4.7 7.3 6 6 9.4 4.7 6 1.3 4.7 4.7 3.4z" />
                 </svg>
-                AI
+                {{ t('composer.badge') }}
             </span>
-            <h2 id="composer-heading" class="font-display text-xl">Describe a quiz and I'll write it</h2>
+            <h2 id="composer-heading" class="font-display text-xl">{{ t('composer.heading') }}</h2>
         </div>
 
-        <p class="text-text-muted mt-2 text-sm">
-            A topic, a word list, or a file to build from. You get a draft to review — nothing is published until you publish it.
-        </p>
+        <p class="text-text-muted mt-2 text-sm">{{ t('composer.lead') }}</p>
 
         <!-- Whatever went wrong, above the controls, because after a failure
              it is the first thing to read. -->
@@ -108,14 +109,14 @@ const submit = (): void => {
         </p>
 
         <form class="mt-5" @submit.prevent="submit">
-            <label for="brief" class="sr-only">What should the quiz cover?</label>
+            <label for="brief" class="sr-only">{{ t('composer.heading') }}</label>
             <textarea
                 id="brief"
                 v-model="form.brief"
                 rows="4"
                 :maxlength="generation.max_prompt_characters"
                 :disabled="form.processing"
-                placeholder="e.g. B2 English phrasal verbs about travel and transport"
+                :placeholder="t('composer.placeholder')"
                 class="border-border-strong bg-surface w-full resize-y rounded-lg border px-4 py-3 text-base disabled:opacity-60"
             />
             <p v-if="form.errors.brief" class="text-danger-text mt-1 text-sm">{{ form.errors.brief }}</p>
@@ -155,25 +156,26 @@ const submit = (): void => {
                 <template v-if="form.source">
                     <span class="truncate font-medium">{{ form.source.name }}</span>
                     <span class="text-text-muted tabular-nums">{{ fileSize }}</span>
-                    <button type="button" class="text-text-muted ms-auto underline" @click.prevent="clearFile">Remove</button>
+                    <button type="button" class="text-text-muted ms-auto underline" @click.prevent="clearFile">{{ t('composer.remove') }}</button>
                 </template>
                 <template v-else>
                     <span class="text-text-muted">
-                        Drop a file or <span class="text-accent-text underline underline-offset-4">browse</span>
-                        <span class="hidden sm:inline"> — {{ generation.accepts.join(', ') }}, up to {{ generation.max_upload_megabytes }} MB</span>
+                        {{ t('composer.drop_file') }}
+                        <span class="text-accent-text underline underline-offset-4">{{ t('composer.browse') }}</span>
+                        <span class="hidden sm:inline">
+                            — {{ t('composer.up_to', { types: generation.accepts.join(', '), size: generation.max_upload_megabytes }) }}
+                        </span>
                     </span>
                 </template>
             </label>
 
-            <p v-if="!generation.supports_pdf" class="text-text-muted mt-2 text-xs">
-                PDF reading is not installed on this server. Paste the text above instead.
-            </p>
+            <p v-if="!generation.supports_pdf" class="text-text-muted mt-2 text-xs">{{ t('composer.no_pdf') }}</p>
             <p v-if="form.errors.source" class="text-danger-text mt-1 text-sm">{{ form.errors.source }}</p>
 
             <!-- Settings and the action. Quiet, because most creators leave them. -->
             <div class="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3">
                 <div>
-                    <label for="count" class="text-text-muted block text-xs">Questions</label>
+                    <label for="count" class="text-text-muted block text-xs">{{ t('composer.questions') }}</label>
                     <input
                         id="count"
                         v-model.number="form.question_count"
@@ -186,7 +188,7 @@ const submit = (): void => {
                 </div>
 
                 <div>
-                    <label for="seconds" class="text-text-muted block text-xs">Seconds each</label>
+                    <label for="seconds" class="text-text-muted block text-xs">{{ t('composer.seconds_each') }}</label>
                     <input
                         id="seconds"
                         v-model.number="form.seconds_per_question"
@@ -199,7 +201,7 @@ const submit = (): void => {
                 </div>
 
                 <button type="submit" :disabled="form.processing || !ready" class="btn btn-primary ms-auto px-6 py-2.5">
-                    {{ form.processing ? 'Writing questions…' : 'Generate draft' }}
+                    {{ form.processing ? t('composer.generating') : t('composer.generate') }}
                 </button>
             </div>
 
@@ -208,7 +210,7 @@ const submit = (): void => {
             <!-- A model call can take most of a minute. Say so, and keep
                  saying it: a dead button reads as a broken one. -->
             <p v-if="form.processing" class="text-text-muted mt-3 text-sm" role="status" aria-live="polite">
-                This usually takes 10–40 seconds. Keep this tab open.
+                {{ t('composer.takes_a_while') }}
             </p>
         </form>
     </section>

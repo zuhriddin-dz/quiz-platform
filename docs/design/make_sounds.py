@@ -9,12 +9,17 @@ lame or sox. Every browser plays WAV. Everything is mono at 22.05 kHz.
 Standard library only, no numpy: this script lives in the repository, and
 regenerating a sound should not require installing anything.
 
-    python docs/design/make_sounds.py             # write game-loop.wav
+    python docs/design/make_sounds.py             # write win.wav and fail.wav
     python docs/design/make_sounds.py --previews  # also write every variant
 
-There is ONE sound: the loop that plays during a run. Win and fail stings
-existed briefly and were cut -- the result screen already says how the run
-went, so a sting on top of it was one flourish too many.
+There are TWO sounds, both one-shots at the END of a run: `win` at half marks
+or above, `fail` below. There is deliberately no background loop -- a bed
+playing under a 40-second run competes with the player's own reading, and the
+stings are what actually mark the moment.
+
+The loop variants below are kept because they cost nothing to keep and the
+seam logic they exercise is the hard part. Nothing writes them unless you pass
+--previews.
 
 THE LOOP SEAM IS THE ONE HARD REQUIREMENT. A loop that does not wrap cleanly
 clicks every few seconds, which is far more noticeable than any flaw in the
@@ -183,6 +188,37 @@ def loop_warm(seconds: int = 8) -> list[float]:
     return out
 
 
+# ------------------------------------------------------------------ one-shots
+
+
+def win_bright() -> list[float]:
+    """Rising major arpeggio with a sparkle on top. Clearly a good outcome."""
+    out = [0.0] * int(RATE * 0.75)
+
+    for index, frequency in enumerate((523.25, 659.25, 783.99, 1_046.50)):
+        mix(out, note(frequency, 0.45, decay=7.5, harmonics=(1.0, 0.35, 0.12)), index * 0.075)
+
+    # A high shimmer landing with the last note.
+    mix(out, note(2_093.0, 0.35, decay=12, harmonics=(1.0, 0.2)), 0.225)
+
+    return [v * 0.55 for v in out]
+
+
+def fail_soft() -> list[float]:
+    """Two notes down, rounded rather than sour.
+
+    An earlier version detuned these for dissonance, which is harsh after a
+    run that already felt bad. A plain minor third down reads as "not this
+    time" rather than as a buzzer.
+    """
+    out = [0.0] * int(RATE * 0.6)
+
+    mix(out, note(329.63, 0.35, decay=8, harmonics=(1.0, 0.18)), 0.0)
+    mix(out, note(261.63, 0.45, decay=6, harmonics=(1.0, 0.18)), 0.13)
+
+    return [v * 0.5 for v in out]
+
+
 # ----------------------------------------------------------------- seam check
 
 
@@ -213,7 +249,8 @@ if __name__ == '__main__':
     previews = '--previews' in sys.argv
 
     print('writing:')
-    write('game-loop.wav', LOOPS[CHOSEN]())
+    write('win.wav', win_bright())
+    write('fail.wav', fail_soft())
 
     if previews:
         for name, build in LOOPS.items():

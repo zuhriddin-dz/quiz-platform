@@ -16,12 +16,15 @@
  * The confetti is a ~30-line canvas, deliberately not a dependency: one more
  * package for one moment of celebration is not worth the install.
  */
+import { useI18n } from '@/composables/useI18n';
 import type { CasualVerdict, FinishedVerdict } from '@/types/play';
 import { computed, onMounted, ref } from 'vue';
 
 const props = defineProps<{ result: FinishedVerdict | CasualVerdict }>();
 
 defineEmits<{ (event: 'retry'): void; (event: 'exit'): void }>();
+
+const { t } = useI18n();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 
@@ -33,12 +36,12 @@ const percent = computed(() => (props.result.max_score === 0 ? 0 : Math.round((p
  * perfect run deserves to be named now that "passed" is gone.
  */
 const headline = computed<string>(() => {
-    if (props.result.correct_count === props.result.question_count) return 'Every one right';
-    if (percent.value >= 80) return 'Strong run';
-    if (percent.value >= 50) return 'Not bad';
-    if (props.result.correct_count > 0) return 'Room to grow';
+    if (props.result.correct_count === props.result.question_count) return t('result.perfect');
+    if (percent.value >= 80) return t('result.strong');
+    if (percent.value >= 50) return t('result.not_bad');
+    if (props.result.correct_count > 0) return t('result.room');
 
-    return 'Tough one';
+    return t('result.tough');
 });
 
 /** A perfect run is the only thing worth confetti. */
@@ -117,27 +120,29 @@ onMounted(() => {
                 {{ result.score }}<span class="text-text-muted text-2xl"> / {{ result.max_score }}</span>
             </p>
 
-            <p class="text-text-muted text-sm tabular-nums">{{ result.correct_count }} of {{ result.question_count }} right · {{ percent }}%</p>
+            <p class="text-text-muted text-sm tabular-nums">
+                {{ t('result.of_right', { correct: result.correct_count, total: result.question_count }) }} · {{ percent }}%
+            </p>
 
             <!-- R12.2 made this worth saying: two players with the same number
                  of right answers can finish on different scores, and a player
                  who does not know why would read it as a bug. -->
-            <p v-if="result.correct_count > 0 && !isPerfect" class="text-text-muted text-xs">Answer faster to score more on each question.</p>
+            <p v-if="result.correct_count > 0 && !isPerfect" class="text-text-muted text-xs">{{ t('result.faster_hint') }}</p>
 
             <!-- Signed-in players only; guests get nulls from the server. -->
             <p v-if="result.attempt !== null" class="text-text-muted text-sm tabular-nums">
-                Attempt #{{ result.attempt }} ·
-                <span v-if="result.is_best" class="text-success-text font-medium">New best</span>
-                <span v-else>Best {{ result.best_score }}</span>
+                {{ t('result.attempt', { number: result.attempt }) }} ·
+                <span v-if="result.is_best" class="text-success-text font-medium">{{ t('result.new_best') }}</span>
+                <span v-else>{{ t('result.best_is', { score: result.best_score }) }}</span>
             </p>
 
             <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
-                <button type="button" class="btn btn-primary px-6 py-2.5" @click="$emit('retry')">Play again</button>
+                <button type="button" class="btn btn-primary px-6 py-2.5" @click="$emit('retry')">{{ t('result.play_again') }}</button>
 
-                <button type="button" class="btn btn-secondary px-5 py-2.5" @click="$emit('exit')">Back to quiz</button>
+                <button type="button" class="btn btn-secondary px-5 py-2.5" @click="$emit('exit')">{{ t('result.back_to_quiz') }}</button>
             </div>
 
-            <p class="text-text-muted pt-1 text-xs">Every retry reshuffles the questions and options.</p>
+            <p class="text-text-muted pt-1 text-xs">{{ t('result.reshuffles') }}</p>
         </div>
     </section>
 </template>

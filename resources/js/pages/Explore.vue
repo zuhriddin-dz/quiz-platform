@@ -8,6 +8,7 @@
  */
 import EmptyState from '@/components/EmptyState.vue';
 import QuizCard from '@/components/QuizCard.vue';
+import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -35,10 +36,14 @@ const props = defineProps<{
     };
 }>();
 
+const { t } = useI18n();
+
+/* The label is a KEY, not a word: resolving it here would freeze it at the
+   language this module was first evaluated in. */
 const SORTS = [
-    { value: 'popular', label: 'Popular' },
-    { value: 'played', label: 'Most played' },
-    { value: 'newest', label: 'Newest' },
+    { value: 'popular', key: 'explore.sort_popular' },
+    { value: 'played', key: 'explore.sort_played' },
+    { value: 'newest', key: 'explore.sort_newest' },
 ] as const;
 
 /*
@@ -99,10 +104,14 @@ const featured = computed(() => props.quizzes.data[0] ?? null);
 
 /* Shared from HandleInertiaRequests, not a page prop. */
 const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
+
+/* Narrowed here rather than in the template: `filters.q` is nullable, and a
+   `:term` placeholder filled with "null" is worse than an empty heading. */
+const term = computed<string>(() => props.filters.q ?? '');
 </script>
 
 <template>
-    <Head title="Explore" />
+    <Head :title="t('explore.page_title')" />
 
     <div>
         <!--
@@ -115,20 +124,20 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
         -->
         <section v-if="isLanding" class="bg-accent-surface border-border-subtle mb-12 rounded-xl border px-6 py-12 sm:px-10 sm:py-16">
             <div class="measure">
-                <h1 class="font-display text-3xl leading-tight sm:text-4xl">Words, against the clock.</h1>
+                <h1 class="font-display text-3xl leading-tight sm:text-4xl">{{ t('explore.hero_title') }}</h1>
 
-                <p class="mt-4 text-lg text-balance">A few seconds a question. Answer fast to score more — every quiz is one short run.</p>
+                <p class="mt-4 text-lg text-balance">{{ t('explore.hero_lead') }}</p>
 
-                <p class="text-text-muted mt-2">Nothing to sign up for — pick a quiz and see how far you get.</p>
+                <p class="text-text-muted mt-2">{{ t('explore.hero_sub') }}</p>
 
                 <div class="mt-8 flex flex-wrap items-center gap-3">
                     <Link v-if="featured" :href="`/q/${featured.ulid}`" class="btn btn-primary max-w-full px-6 py-3 text-base">
-                        <span class="shrink-0">Play</span>
+                        <span class="shrink-0">{{ t('explore.play_named') }}</span>
                         <span class="min-w-0 truncate">“{{ featured.title }}”</span>
                     </Link>
 
-                    <a v-if="!signedIn" href="/auth/google/redirect" class="btn btn-secondary"> Sign in to make your own </a>
-                    <Link v-else href="/studio/quizzes/create" class="btn btn-secondary"> Make your own </Link>
+                    <a v-if="!signedIn" href="/auth/google/redirect" class="btn btn-secondary">{{ t('explore.sign_in_to_make') }}</a>
+                    <Link v-else href="/studio/quizzes/create" class="btn btn-secondary">{{ t('explore.make_your_own') }}</Link>
                 </div>
             </div>
         </section>
@@ -136,21 +145,20 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
         <!-- The result header, for a search or a filtered view. -->
         <header v-else class="mb-8">
             <h1 class="font-display text-3xl leading-tight">
-                <template v-if="filters.q"> Results for “{{ filters.q }}” </template>
-                <template v-else>All quizzes</template>
+                {{ filters.q ? t('explore.results_for', { term }) : t('explore.all_quizzes') }}
             </h1>
 
-            <p class="text-text-muted mt-2">{{ quizzes.total }} quiz{{ quizzes.total === 1 ? '' : 'zes' }}.</p>
+            <p class="text-text-muted mt-2">{{ t('explore.total', { count: quizzes.total }) }}</p>
         </header>
 
         <!-- The catalogue. On the landing page it gets its own heading, so the
              grid reads as a section rather than as loose cards under a hero. -->
         <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <h2 v-if="isLanding" class="font-display text-xl">{{ quizzes.total }} quiz{{ quizzes.total === 1 ? '' : 'zes' }} to play</h2>
+            <h2 v-if="isLanding" class="font-display text-xl">{{ t('explore.count_to_play', { count: quizzes.total }) }}</h2>
 
             <div class="ms-auto flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div class="flex items-center gap-2">
-                    <span id="sort-label" class="label-eyebrow">Sort</span>
+                    <span id="sort-label" class="label-eyebrow">{{ t('explore.sort') }}</span>
                     <div role="group" aria-labelledby="sort-label" class="bg-surface-sunken flex rounded-lg p-0.5">
                         <button
                             v-for="sort in SORTS"
@@ -161,7 +169,7 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
                             class="rounded-lg px-3 py-1 text-xs font-medium transition-colors"
                             @click="apply({ sort: sort.value })"
                         >
-                            {{ sort.label }}
+                            {{ t(sort.key) }}
                         </button>
                     </div>
                 </div>
@@ -171,29 +179,25 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
         <!-- R10.4 — two different empty states, because they need different
              answers: a filter that matched nothing is the user's doing, an
              empty site is ours. -->
-        <EmptyState v-if="quizzes.data.length === 0 && filters.q" title="Nothing matches those filters" body="Try a different word.">
+        <EmptyState v-if="quizzes.data.length === 0 && filters.q" :title="t('explore.empty_filtered_title')" :body="t('explore.empty_filtered_body')">
             <template #action>
                 <button
                     type="button"
                     class="border-border-strong hover:bg-surface-soft rounded-lg border px-4 py-2 text-sm font-medium"
                     @click="apply({ q: null })"
                 >
-                    Clear search
+                    {{ t('explore.clear_search') }}
                 </button>
             </template>
         </EmptyState>
 
-        <EmptyState
-            v-else-if="quizzes.data.length === 0"
-            title="No published quizzes yet"
-            body="A quiz is a single set of 5 to 15 questions. Be the first to publish one."
-        >
+        <EmptyState v-else-if="quizzes.data.length === 0" :title="t('explore.empty_title')" :body="t('explore.empty_body')">
             <template #action>
                 <Link
                     href="/studio/quizzes/create"
                     class="bg-accent text-on-accent hover:bg-accent-hover inline-block rounded-lg px-4 py-2 text-sm font-medium"
                 >
-                    Create a quiz
+                    {{ t('explore.create_one') }}
                 </Link>
             </template>
         </EmptyState>
@@ -204,7 +208,7 @@ const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
             </li>
         </ul>
 
-        <nav v-if="quizzes.last_page > 1" class="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">
+        <nav v-if="quizzes.last_page > 1" class="mt-10 flex items-center justify-center gap-2" :aria-label="t('explore.pagination')">
             <template v-for="link in quizzes.links" :key="link.label">
                 <Link
                     v-if="link.url"

@@ -10,6 +10,7 @@
  * status codes (403, 409, 422, 429), so `bootstrap/app.php` leaves those
  * alone — see docs/phase-10.md.
  */
+import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -18,39 +19,21 @@ defineOptions({ layout: AppLayout });
 
 const props = defineProps<{ status: number }>();
 
-const COPY: Record<number, { title: string; body: string }> = {
-    403: {
-        title: 'Not yours to open',
-        body: 'This belongs to someone else, or it is a draft that has not been published.',
-    },
-    404: {
-        title: 'Nothing here',
-        body: 'That link may be mistyped, or the quiz may have been deleted while it was still a draft.',
-    },
-    419: {
-        title: 'Your session expired',
-        body: 'Sign in again and pick up where you left off. Nothing has been lost.',
-    },
-    429: {
-        title: 'Slow down a moment',
-        body: 'You have started a lot of runs very quickly. Wait a minute and try again.',
-    },
-    500: {
-        title: 'Something broke on our side',
-        body: 'Not your fault. Try again in a moment.',
-    },
-    503: {
-        title: 'Back shortly',
-        body: 'The site is being updated. Try again in a minute.',
-    },
-};
+const { t } = useI18n();
 
-const copy = computed(
-    () =>
-        COPY[props.status] ?? {
-            title: 'Something went wrong',
-            body: 'Try again, or head back to Explore.',
-        },
+/*
+ * The statuses that have copy written for them, under `errors` in the language
+ * files. This list has to agree with the `in_array` guard in
+ * `bootstrap/app.php`, which is what decides whether a status renders this
+ * page at all — anything outside it cannot reach here, so the generic pair
+ * below is defence rather than a path anyone will see.
+ */
+const WRITTEN = [403, 404, 419, 429, 500, 503];
+
+const copy = computed<{ title: string; body: string }>(() =>
+    WRITTEN.includes(props.status)
+        ? { title: t(`errors.${props.status}.title`), body: t(`errors.${props.status}.body`) }
+        : { title: t('errors.generic_title'), body: t('errors.generic_body') },
 );
 </script>
 
@@ -62,6 +45,6 @@ const copy = computed(
         <h1 class="font-display mt-3 text-2xl">{{ copy.title }}</h1>
         <p class="text-text-muted mx-auto mt-2 max-w-md text-sm">{{ copy.body }}</p>
 
-        <Link href="/" class="bg-accent text-on-accent mt-6 inline-block rounded-lg px-4 py-2 text-sm font-medium"> Back to Explore </Link>
+        <Link href="/" class="bg-accent text-on-accent mt-6 inline-block rounded-lg px-4 py-2 text-sm font-medium">{{ t('errors.back') }}</Link>
     </div>
 </template>

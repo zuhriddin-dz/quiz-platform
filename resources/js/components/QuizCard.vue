@@ -10,6 +10,7 @@
  * a vocabulary site the words are what you are choosing between, so the
  * metadata stays quiet underneath.
  */
+import { useI18n } from '@/composables/useI18n';
 import { Link } from '@inertiajs/vue3';
 
 defineProps<{
@@ -23,6 +24,8 @@ defineProps<{
         runs_count: number;
     };
 }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -49,17 +52,23 @@ defineProps<{
                 width used on the catalogue.
             -->
             <span class="whitespace-nowrap">
-                {{ quiz.question_count }} questions
+                {{ t('card.questions', { count: quiz.question_count }) }}
                 <span aria-hidden="true" class="px-0.5">·</span>
-                {{ quiz.seconds_per_question }}s each
+                {{ t('card.seconds_each', { count: quiz.seconds_per_question }) }}
             </span>
 
             <span class="ms-auto flex items-center gap-3">
-                <span class="tabular-nums" :title="`${quiz.upvotes_count} upvotes`">
-                    <span aria-hidden="true">▲</span> {{ quiz.upvotes_count }}
-                    <span class="sr-only">upvotes</span>
+                <!--
+                    The count is spoken as part of the translated phrase, not
+                    as a bare number followed by a noun: "12 upvotes" in
+                    English is "12 голосов" in Russian, and only one of those
+                    can be built by concatenation.
+                -->
+                <span class="tabular-nums" :title="t('card.upvotes', { count: quiz.upvotes_count })">
+                    <span aria-hidden="true">▲ {{ quiz.upvotes_count }}</span>
+                    <span class="sr-only">{{ t('card.upvotes', { count: quiz.upvotes_count }) }}</span>
                 </span>
-                <span class="tabular-nums">{{ quiz.runs_count }} plays</span>
+                <span class="tabular-nums">{{ t('card.plays', { count: quiz.runs_count }) }}</span>
             </span>
         </div>
     </Link>

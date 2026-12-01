@@ -5,7 +5,12 @@
  *
  * R7.8 — Creator Studio is a sign-in prompt for guests, not a hidden link:
  * they should be able to see that creating quizzes exists.
+ *
+ * R14.1 — the language switcher sits here, outside the avatar menu, so it is
+ * reachable by the guest who most needs it.
  */
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import { useI18n } from '@/composables/useI18n';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -13,6 +18,7 @@ const props = defineProps<{ search?: string | null }>();
 
 const page = usePage();
 const user = () => page.props.auth?.user ?? null;
+const { t } = useI18n();
 
 const term = ref(props.search ?? '');
 const menuOpen = ref(false);
@@ -59,25 +65,27 @@ onBeforeUnmount(() => {
         <div class="mx-auto flex max-w-7xl items-center gap-5 px-6 py-3.5">
             <!-- The wordmark is serif, like the quiz titles and prompts: the
                  one place the identity is stated outright. -->
-            <Link href="/" class="font-display shrink-0 text-xl leading-none tracking-tight" aria-label="Quiz — home">
+            <Link href="/" class="font-display shrink-0 text-xl leading-none tracking-tight" :aria-label="t('nav.home_aria')">
                 Quiz<span class="text-accent-text">.</span>
             </Link>
 
             <form class="min-w-0 flex-1" role="search" @submit.prevent="submit">
-                <label for="search" class="sr-only">Search quizzes</label>
+                <label for="search" class="sr-only">{{ t('nav.search') }}</label>
                 <input
                     id="search"
                     v-model="term"
                     type="search"
-                    placeholder="Search quizzes"
+                    :placeholder="t('nav.search')"
                     maxlength="80"
                     class="border-border-subtle bg-surface placeholder:text-text-muted focus:border-border-strong w-full max-w-sm rounded-lg border px-3.5 py-2 text-sm"
                 />
             </form>
 
             <nav class="flex shrink-0 items-center gap-4 text-sm">
+                <LanguageSwitcher />
+
                 <template v-if="user()">
-                    <Link href="/studio" class="hover:text-accent-text hidden font-medium sm:block"> Creator Studio </Link>
+                    <Link href="/studio" class="hover:text-accent-text hidden font-medium sm:block">{{ t('nav.studio') }}</Link>
 
                     <div ref="menuRoot" class="relative">
                         <button
@@ -85,7 +93,7 @@ onBeforeUnmount(() => {
                             class="flex items-center rounded-full"
                             :aria-expanded="menuOpen"
                             aria-haspopup="menu"
-                            :aria-label="`Account menu for ${user()!.name}`"
+                            :aria-label="t('nav.account_menu', { name: user()!.name })"
                             @click="menuOpen = !menuOpen"
                         >
                             <img v-if="user()?.avatar_url" :src="user()!.avatar_url!" alt="" class="ring-border-subtle size-8 rounded-full ring-1" />
@@ -101,14 +109,16 @@ onBeforeUnmount(() => {
                                 {{ user()!.name }}
                             </p>
 
-                            <Link href="/plays" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2"> My plays </Link>
+                            <Link href="/plays" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2">{{ t('nav.my_plays') }}</Link>
 
-                            <Link href="/studio" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2 sm:hidden"> Creator Studio </Link>
+                            <Link href="/studio" role="menuitem" class="hover:bg-surface-soft block px-3.5 py-2 sm:hidden">{{
+                                t('nav.studio')
+                            }}</Link>
 
                             <!-- POST, so a link cannot sign someone out. -->
                             <form method="POST" action="/logout">
                                 <button type="submit" role="menuitem" class="hover:bg-surface-soft block w-full px-3.5 py-2 text-left">
-                                    Sign out
+                                    {{ t('nav.sign_out') }}
                                 </button>
                             </form>
                         </div>
@@ -117,13 +127,15 @@ onBeforeUnmount(() => {
 
                 <template v-else>
                     <!-- R7.8 — visible to guests, and a sign-in prompt. -->
-                    <a href="/auth/google/redirect" class="text-text-muted hover:text-accent-text hidden font-medium sm:block"> Creator Studio </a>
+                    <a href="/auth/google/redirect" class="text-text-muted hover:text-accent-text hidden font-medium sm:block">{{
+                        t('nav.studio')
+                    }}</a>
 
                     <a
                         href="/auth/google/redirect"
                         class="bg-accent text-on-accent hover:bg-accent-hover rounded-lg px-3.5 py-2 font-medium transition-colors"
                     >
-                        Sign in
+                        {{ t('nav.sign_in') }}
                     </a>
                 </template>
             </nav>

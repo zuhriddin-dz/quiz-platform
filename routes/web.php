@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PlaysController;
 use App\Http\Controllers\QuizPageController;
 use App\Http\Controllers\RunController;
@@ -57,6 +58,18 @@ Route::get('plays', [PlaysController::class, 'index'])
 
 require __DIR__.'/auth.php';
 require __DIR__.'/studio.php';
+
+/*
+|--------------------------------------------------------------------------
+| Language
+|--------------------------------------------------------------------------
+|
+| R14.1 — the switcher in the top bar. Open to guests: someone who cannot
+| read the page yet has to be able to change it before signing in.
+|
+*/
+
+Route::post('locale', LocaleController::class)->name('locale.store');
 
 /*
 |--------------------------------------------------------------------------

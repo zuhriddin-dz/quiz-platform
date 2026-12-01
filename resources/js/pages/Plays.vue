@@ -8,6 +8,7 @@
  */
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
+import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -26,24 +27,22 @@ type Play = {
 };
 
 defineProps<{ plays: Play[] }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
-    <Head title="My plays" />
+    <Head :title="t('plays.title')" />
 
     <div>
         <header class="mb-8">
-            <h1 class="font-display text-3xl leading-tight">My plays</h1>
-            <p class="text-text-muted mt-2">Everything you have attempted, most recent first.</p>
+            <h1 class="font-display text-3xl leading-tight">{{ t('plays.title') }}</h1>
+            <p class="text-text-muted mt-2">{{ t('plays.lead') }}</p>
         </header>
 
-        <EmptyState
-            v-if="plays.length === 0"
-            title="Nothing yet"
-            body="Your attempts and best results will collect here once you have played something."
-        >
+        <EmptyState v-if="plays.length === 0" :title="t('plays.empty_title')" :body="t('plays.empty_body')">
             <template #action>
-                <Link href="/" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium"> Find a quiz </Link>
+                <Link href="/" class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium">{{ t('plays.browse') }}</Link>
             </template>
         </EmptyState>
 
@@ -57,17 +56,17 @@ defineProps<{ plays: Play[] }>();
                              attempted by definition, so there is no longer a
                              condition here — the Passed pill it used to
                              alternate with went with R12.4. -->
-                        <StatusPill tone="neutral">Attempted</StatusPill>
+                        <StatusPill tone="neutral">{{ t('plays.attempted') }}</StatusPill>
 
                         <!-- R4.4 — withdrawn, but the numbers below stay. -->
-                        <StatusPill v-if="!play.is_playable" tone="quiet">Unavailable</StatusPill>
+                        <StatusPill v-if="!play.is_playable" tone="quiet">{{ t('plays.unavailable') }}</StatusPill>
                     </p>
 
                     <p class="text-text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         <span>{{ play.creator.name }}</span>
-                        <span>{{ play.attempts }} attempt{{ play.attempts === 1 ? '' : 's' }}</span>
-                        <span class="tabular-nums">Best: {{ play.best_score }}/{{ play.max_score }}</span>
-                        <span>Last played {{ play.last_played_at }}</span>
+                        <span>{{ t('quiz.attempts', { count: play.attempts }) }}</span>
+                        <span class="tabular-nums">{{ t('plays.best_of', { score: play.best_score, max: play.max_score }) }}</span>
+                        <span>{{ t('plays.last_played', { date: play.last_played_at }) }}</span>
                     </p>
                 </div>
 
@@ -76,7 +75,7 @@ defineProps<{ plays: Play[] }>();
                     :href="`/q/${play.ulid}`"
                     class="text-accent-text shrink-0 text-sm font-medium underline underline-offset-4"
                 >
-                    Play again
+                    {{ t('plays.play_again') }}
                 </Link>
             </li>
         </ul>

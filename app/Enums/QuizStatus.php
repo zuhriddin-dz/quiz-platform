@@ -43,12 +43,16 @@ enum QuizStatus: string
         return $this === self::Published;
     }
 
+    /**
+     * R14.1 — the word a creator sees, in their language.
+     *
+     * The key is built from the case value, so the three cases and the three
+     * `studio.status_*` keys cannot drift apart without `lang_check.py`
+     * noticing. The Studio pills read the same strings through `t()`, so a
+     * draft is called the same thing on the server and in the browser.
+     */
     public function label(): string
     {
-        return match ($this) {
-            self::Draft => 'Draft',
-            self::Published => 'Published',
-            self::Unpublished => 'Unpublished',
-        };
+        return __('app.studio.status_'.$this->value);
     }
 }

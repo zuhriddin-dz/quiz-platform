@@ -11,9 +11,11 @@
  * is a guess; the word says which state you are in and which way the press
  * will take you, and the icon reinforces it.
  */
+import { useI18n } from '@/composables/useI18n';
 import { useSound } from '@/composables/useSound';
 
 const { muted, toggleMuted } = useSound();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -31,6 +33,6 @@ const { muted, toggleMuted } = useSound();
             </template>
         </svg>
 
-        {{ muted ? 'Sound off' : 'Sound on' }}
+        {{ muted ? t('quiz.sound_off') : t('quiz.sound_on') }}
     </button>
 </template>

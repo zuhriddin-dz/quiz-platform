@@ -7,7 +7,7 @@
         {{--
             The play loop posts answers with fetch(), not Inertia, so it reads
             the token from here. Without this tag every answer returns 419 and
-            a run dies mid-question. See resources/js/composables/useStrictRun.ts.
+            a run dies mid-question. See resources/js/composables/useCasualRun.ts.
         --}}
         <meta name="csrf-token" content="{{ csrf_token() }}">
 

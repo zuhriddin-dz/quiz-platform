@@ -5,7 +5,11 @@
  * Focus loss is NOT fatal here (R5.7), which is the state machine's business,
  * not this component's — it only draws the number.
  */
+import { useI18n } from '@/composables/useI18n';
+
 defineProps<{ value: number }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -14,7 +18,7 @@ defineProps<{ value: number }>();
         <span :key="value" class="countdown font-display text-4xl tabular-nums sm:text-[6rem]">
             {{ value }}
         </span>
-        <p class="label-eyebrow">Get ready</p>
+        <p class="label-eyebrow">{{ t('play.get_ready') }}</p>
     </div>
 </template>
 

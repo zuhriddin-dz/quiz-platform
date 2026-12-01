@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Middleware\CloseStaleRuns;
 use App\Http\Middleware\EnsureGuestToken;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
+use App\Support\Locales;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -44,6 +46,25 @@ return Application::configure(basePath: dirname(__DIR__))
          * "Clicking either prompts Google sign-in."
          */
         $middleware->redirectGuestsTo(fn () => route('auth.google.redirect'));
+
+        /*
+         * R14.1 — PREPENDED, not appended. Validation messages and the AI
+         * generator's failures are translated deep in the stack, so the
+         * locale has to be set before anything can produce user-facing text.
+         * Appending it would happen to work today and break the first time
+         * something translates earlier in the chain.
+         *
+         * Prepending puts it ahead of EncryptCookies, which is why the locale
+         * cookie is excluded from encryption below: before that middleware
+         * runs, `$request->cookie()` hands back ciphertext, and SetLocale
+         * would silently see an unsupported value and fall back to English on
+         * every single request. The cookie holds a two-letter language code
+         * that the visitor chose and can see in their own browser — there is
+         * nothing in it to protect, and leaving it readable is what lets the
+         * locale be known this early.
+         */
+        $middleware->encryptCookies(except: [Locales::COOKIE]);
+        $middleware->web(prepend: [SetLocale::class]);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

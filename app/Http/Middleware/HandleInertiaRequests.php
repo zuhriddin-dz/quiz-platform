@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\Ai\QuizGenerator;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -54,6 +55,28 @@ final class HandleInertiaRequests extends Middleware
              */
             'ai' => [
                 'enabled' => $user !== null && app(QuizGenerator::class)->isConfigured(),
+            ],
+
+            /*
+             * R14.1 — the whole interface dictionary for the active language.
+             *
+             * Shared rather than fetched, because every page has text on it
+             * from its first paint: a separate request for the strings would
+             * render the app in English for one frame and then repaint.
+             *
+             * It is the dictionary for ONE locale, not all three. About 4 KB
+             * of JSON, which costs less than the round trip would — and the
+             * other two languages are not something a visitor needs in memory
+             * to read the page they are on.
+             *
+             * `locales` is here too so the switcher can be drawn from one
+             * source: adding a fourth language means adding a file and a line
+             * in `Locales`, and nothing in the front end.
+             */
+            'i18n' => fn (): array => [
+                'locale' => app()->getLocale(),
+                'locales' => Locales::options(),
+                'messages' => Locales::messages(),
             ],
 
             // One-off messages from a redirect (a failed Google callback, say).

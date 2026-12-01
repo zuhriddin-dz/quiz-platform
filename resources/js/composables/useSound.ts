@@ -21,12 +21,16 @@ import { readonly, ref } from 'vue';
 const STORAGE_KEY = 'quiz.muted';
 
 /*
- * One sound. There were win and fail stings at the end of a run; they were
- * cut, because the result screen already says how it went in a number and in
- * words, and a sting on top of that was one flourish too many.
+ * Two one-shots, both at the END of a run: `win` at half marks or above,
+ * `fail` below.
+ *
+ * There is deliberately no background loop. A bed playing under a 40-second
+ * run competes with the player's own reading of the question, and at 2-10
+ * seconds a question there is no room for it. These mark the moment instead.
  */
 const SOURCES = {
-    gameLoop: '/sounds/game-loop.wav',
+    win: '/sounds/win.wav',
+    fail: '/sounds/fail.wav',
 } as const;
 
 type Slot = keyof typeof SOURCES;
@@ -65,8 +69,7 @@ function element(slot: Slot): HTMLAudioElement | null {
 
         audio.preload = 'none';
 
-        audio.loop = true;
-        audio.volume = 0.35;
+        audio.volume = 0.6;
 
         elements.set(slot, audio);
     }
@@ -110,10 +113,12 @@ export function useSound() {
         muted.value = value;
         writeMuted(value);
 
-        // Muting mid-run must silence the loop immediately, not at the end of
-        // the question.
+        // Muting must take effect now, not after whatever is playing ends.
+        // Both sounds are under a second, so this only ever catches a sting
+        // mid-ring — but that is exactly the moment someone reaches for it.
         if (value) {
-            stop('gameLoop');
+            stop('win');
+            stop('fail');
         }
     };
 
@@ -122,7 +127,7 @@ export function useSound() {
         toggleMuted: () => setMuted(!muted.value),
         setMuted,
 
-        startLoop: () => play('gameLoop'),
-        stopLoop: () => stop('gameLoop'),
+        playWin: () => play('win'),
+        playFail: () => play('fail'),
     };
 }

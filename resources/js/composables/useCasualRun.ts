@@ -1,5 +1,6 @@
 import { useCasualChecker } from '@/composables/useCasualChecker';
 import { useFocusGuard } from '@/composables/useFocusGuard';
+import { useI18n } from '@/composables/useI18n';
 import { useRunTimer } from '@/composables/useRunTimer';
 import { pointsFor } from '@/lib/scoring';
 import type { AnswerOutcome, CasualAnswerEntry, CasualVerdict, PlayPhase, ShuffledQuestion, StartedCasualRun } from '@/types/play';
@@ -25,6 +26,11 @@ const COUNTDOWN_FROM = 3;
 const FEEDBACK_MS = 1100;
 
 export function useCasualRun(quizUlid: string) {
+    /* Called during the quiz page's setup, so `usePage()` inside `useI18n`
+       resolves; the two failure messages below are the only text this file
+       produces. */
+    const { t } = useI18n();
+
     const phase = ref<PlayPhase>('idle');
     const countdown = ref(COUNTDOWN_FROM);
 
@@ -135,7 +141,7 @@ export function useCasualRun(quizUlid: string) {
             phase.value = 'finished';
         } catch {
             phase.value = 'idle';
-            error.value = 'Could not submit the run. Please try again.';
+            error.value = t('play.submit_failed');
         }
     };
 
@@ -257,7 +263,7 @@ export function useCasualRun(quizUlid: string) {
             showQuestion();
         } catch {
             phase.value = 'idle';
-            error.value = 'Could not start the run. Please try again.';
+            error.value = t('play.start_failed');
         }
     };
 

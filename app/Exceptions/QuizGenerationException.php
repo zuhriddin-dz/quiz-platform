@@ -34,44 +34,48 @@ final class QuizGenerationException extends RuntimeException
 
     public static function notConfigured(): self
     {
-        return self::make('AI generation is not set up on this server.');
+        return self::make(__('app.ai.not_configured'));
     }
 
     public static function noInput(): self
     {
-        return self::make('Describe the quiz you want, or attach a file to build it from.');
+        return self::make(__('app.ai.no_input'));
     }
 
     public static function unreadableFile(string $extension): self
     {
+        /*
+         * Two messages rather than one with a placeholder. The sentence has to
+         * name the kind of file when it can ("That .pdf file") and not name
+         * one when it cannot, and the version this replaced built it with
+         * sprintf and the literal word "file" -- which read "That file file
+         * could not be read" for a file with no extension.
+         */
         return self::make(
-            sprintf(
-                'That %s file could not be read as text. Try a .txt or .md file, or paste the text into the description instead.',
-                $extension === '' ? 'file' : '.'.$extension,
-            ),
+            $extension === ''
+                ? __('app.ai.unreadable_file_plain')
+                : __('app.ai.unreadable_file', ['extension' => '.'.$extension]),
             ['extension' => $extension],
         );
     }
 
     public static function pdfSupportMissing(): self
     {
-        return self::make(
-            'PDF reading is not installed on this server. Paste the text into the description, or attach a .txt or .md file.',
-        );
+        return self::make(__('app.ai.pdf_missing'));
     }
 
     public static function sourceTooShort(): self
     {
-        return self::make('There is not enough text there to build questions from.');
+        return self::make(__('app.ai.source_too_short'));
     }
 
     public static function requestFailed(int $status): self
     {
         $message = match (true) {
-            $status === 401 || $status === 403 => 'The AI service rejected this server\'s credentials. Ask an administrator to check the API key.',
-            $status === 429 => 'The AI service is rate-limiting us right now. Wait a minute and try again.',
-            $status >= 500 => 'The AI service is having trouble. Try again in a moment.',
-            default => 'The AI service refused the request. Try again, or simplify what you asked for.',
+            $status === 401 || $status === 403 => __('app.ai.bad_credentials'),
+            $status === 429 => __('app.ai.rate_limited'),
+            $status >= 500 => __('app.ai.service_trouble'),
+            default => __('app.ai.refused_request'),
         };
 
         return self::make($message, ['status' => $status]);
@@ -79,7 +83,7 @@ final class QuizGenerationException extends RuntimeException
 
     public static function connectionFailed(): self
     {
-        return self::make('Could not reach the AI service. Check the connection and try again.');
+        return self::make(__('app.ai.unreachable'));
     }
 
     /**
@@ -88,7 +92,7 @@ final class QuizGenerationException extends RuntimeException
     public static function incomplete(?string $reason): self
     {
         return self::make(
-            'The AI stopped partway through. Try asking for fewer questions, or a shorter source.',
+            __('app.ai.stopped_early'),
             ['incomplete_reason' => $reason],
         );
     }
@@ -100,28 +104,20 @@ final class QuizGenerationException extends RuntimeException
      */
     public static function refused(): self
     {
-        return self::make(
-            'The AI declined to write questions from that. Try a different source or a clearer description.',
-        );
+        return self::make(__('app.ai.declined'));
     }
 
     public static function unreadableResponse(): self
     {
-        return self::make(
-            'The AI returned something this app could not read. Try again.',
-        );
+        return self::make(__('app.ai.unreadable_response'));
     }
 
     public static function nothingUsable(int $dropped): self
     {
         return self::make(
             $dropped === 0
-                ? 'The AI returned no questions. Try again with a clearer description.'
-                : sprintf(
-                    'All %d question%s the AI wrote broke the rules for a quiz question. Try again, or add more detail about the topic.',
-                    $dropped,
-                    $dropped === 1 ? '' : 's',
-                ),
+                ? __('app.ai.no_questions')
+                : trans_choice('app.ai.all_dropped', $dropped, ['count' => $dropped]),
             ['dropped' => $dropped],
         );
     }

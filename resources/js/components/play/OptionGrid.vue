@@ -13,6 +13,7 @@
  * Colours are semantic tokens, so this component renders correctly on the dark
  * play surface without knowing the surface is dark.
  */
+import { useI18n } from '@/composables/useI18n';
 import { onBeforeUnmount, onMounted } from 'vue';
 
 const props = defineProps<{
@@ -24,6 +25,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ (event: 'choose', displayedIndex: number): void }>();
+
+const { t } = useI18n();
 
 /** Display position -> key. Index 0 is W, the one on top. */
 const KEYS = ['w', 'a', 's', 'd'] as const;
@@ -72,7 +75,7 @@ const optionClass = (index: number): string =>
             >
                 <kbd class="border-border-subtle text-2xs text-text-muted absolute start-3 top-3 rounded border px-1.5 font-semibold"> W </kbd>
                 <span class="block ps-9">{{ options[0] }}</span>
-                <span v-if="wrongIndex === 0" class="sr-only">— your answer, incorrect</span>
+                <span v-if="wrongIndex === 0" class="sr-only">{{ t('play.wrong_answer_note') }}</span>
             </button>
         </div>
 
@@ -90,7 +93,7 @@ const optionClass = (index: number): string =>
                     {{ KEYS[index].toUpperCase() }}
                 </kbd>
                 <span class="block ps-9">{{ options[index] }}</span>
-                <span v-if="wrongIndex === index" class="sr-only">— your answer, incorrect</span>
+                <span v-if="wrongIndex === index" class="sr-only">{{ t('play.wrong_answer_note') }}</span>
             </button>
         </div>
     </div>
@@ -107,7 +110,7 @@ const optionClass = (index: number): string =>
             @click="choose(index)"
         >
             {{ option }}
-            <span v-if="wrongIndex === index" class="sr-only">— your answer, incorrect</span>
+            <span v-if="wrongIndex === index" class="sr-only">{{ t('play.wrong_answer_note') }}</span>
         </button>
     </div>
 </template>

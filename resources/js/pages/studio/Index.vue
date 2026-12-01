@@ -9,6 +9,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import QuizComposer from '@/components/studio/QuizComposer.vue';
 import { useCopyLink } from '@/composables/useCopyLink';
+import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -66,6 +67,7 @@ const statusTone = (status: StudioQuiz['status']): 'success' | 'neutral' | 'quie
  * but its creator, so offering "Copy link" on one would hand out a dead URL.
  */
 const { copied, failed, copy } = useCopyLink();
+const { t } = useI18n();
 
 const publishing = ref<StudioQuiz | null>(null);
 
@@ -105,7 +107,7 @@ const confirmPublish = (): void => {
 /* ------------------------------------------------------------------- others */
 
 const unpublish = (quiz: StudioQuiz): void => {
-    if (!confirm(`Unpublish "${quiz.title}"? Players will no longer be able to open it. Your analytics stay.`)) {
+    if (!confirm(t('studio.confirm_unpublish', { title: quiz.title }))) {
         return;
     }
 
@@ -119,7 +121,7 @@ const duplicate = (quiz: StudioQuiz): void => {
 const destroy = (quiz: StudioQuiz): void => {
     // R4.6 — a hard delete, and only ever a draft, so there is nothing to
     // restore afterwards. Say so plainly.
-    if (!confirm(`Delete the draft "${quiz.title}"? This cannot be undone.`)) {
+    if (!confirm(t('studio.confirm_delete', { title: quiz.title }))) {
         return;
     }
 
@@ -128,12 +130,12 @@ const destroy = (quiz: StudioQuiz): void => {
 </script>
 
 <template>
-    <Head title="Creator Studio" />
+    <Head :title="t('studio.title')" />
 
     <main>
         <header class="mb-8">
-            <h1 class="font-display text-3xl leading-tight">Creator Studio</h1>
-            <p class="text-text-muted mt-2">Start a quiz, or pick up one you already made.</p>
+            <h1 class="font-display text-3xl leading-tight">{{ t('studio.title') }}</h1>
+            <p class="text-text-muted mt-2">{{ t('studio.lead') }}</p>
         </header>
 
         <!--
@@ -151,21 +153,17 @@ const destroy = (quiz: StudioQuiz): void => {
                  the only path when the AI is switched off, and the only one
                  that gives a creator full control from the first keystroke. -->
             <section class="card flex flex-col p-6 sm:p-8" :class="generation.enabled ? 'lg:col-span-2' : 'lg:col-span-5'">
-                <h2 class="font-display text-xl">Start from blank</h2>
+                <h2 class="font-display text-xl">{{ t('studio.blank_title') }}</h2>
 
-                <p class="text-text-muted mt-2 text-sm">Write the questions yourself. Five to fifteen, four options each, one right answer.</p>
+                <p class="text-text-muted mt-2 text-sm">{{ t('studio.blank_body') }}</p>
 
-                <Link href="/studio/quizzes/create" class="btn btn-secondary mt-6 self-start px-5 py-2.5"> New quiz </Link>
+                <Link href="/studio/quizzes/create" class="btn btn-secondary mt-6 self-start px-5 py-2.5">{{ t('studio.new_quiz') }}</Link>
             </section>
         </div>
 
-        <h2 v-if="quizzes.length > 0" class="label-eyebrow mb-3">Your quizzes</h2>
+        <h2 v-if="quizzes.length > 0" class="label-eyebrow mb-3">{{ t('studio.your_quizzes') }}</h2>
 
-        <EmptyState
-            v-if="quizzes.length === 0"
-            title="Nothing here yet"
-            body="Whatever you make — generated or written by hand — shows up in this list, published or not."
-        />
+        <EmptyState v-if="quizzes.length === 0" :title="t('studio.empty_title')" :body="t('studio.empty_body')" />
 
         <ul v-else class="border-border-subtle divide-y rounded-lg border">
             <li v-for="quiz in quizzes" :key="quiz.ulid" class="p-4">
@@ -178,18 +176,20 @@ const destroy = (quiz: StudioQuiz): void => {
 
                             <!-- Visibility only means something once published. -->
                             <span v-if="quiz.status === 'published'">
-                                {{ quiz.is_listed ? 'Listed' : 'Unlisted' }}
+                                {{ quiz.is_listed ? t('studio.listed') : t('studio.unlisted') }}
                             </span>
 
-                            <span>{{ quiz.questions_count }} questions</span>
-                            <span>{{ quiz.seconds_per_question }}s each</span>
-                            <span v-if="quiz.status !== 'draft'">{{ quiz.runs_count }} plays</span>
-                            <span v-if="quiz.status !== 'draft'">{{ quiz.upvotes_count }} upvotes</span>
+                            <span>{{ t('card.questions', { count: quiz.questions_count }) }}</span>
+                            <span>{{ t('card.seconds_each', { count: quiz.seconds_per_question }) }}</span>
+                            <span v-if="quiz.status !== 'draft'">{{ t('card.plays', { count: quiz.runs_count }) }}</span>
+                            <span v-if="quiz.status !== 'draft'">{{ t('card.upvotes', { count: quiz.upvotes_count }) }}</span>
                         </p>
                     </div>
 
                     <div class="flex shrink-0 flex-wrap items-center justify-end gap-3 text-sm" aria-live="polite">
-                        <Link v-if="quiz.can.update" :href="`/studio/quizzes/${quiz.ulid}/edit`" class="font-medium underline"> Edit </Link>
+                        <Link v-if="quiz.can.update" :href="`/studio/quizzes/${quiz.ulid}/edit`" class="font-medium underline">{{
+                            t('studio.edit')
+                        }}</Link>
 
                         <button
                             v-if="quiz.can.publish"
@@ -198,12 +198,16 @@ const destroy = (quiz: StudioQuiz): void => {
                             class="disabled:text-text-muted font-medium underline disabled:cursor-not-allowed disabled:no-underline"
                             @click="openPublishDialog(quiz)"
                         >
-                            {{ quiz.status === 'unpublished' ? 'Publish again' : 'Publish' }}
+                            {{ quiz.status === 'unpublished' ? t('studio.publish_again') : t('studio.publish') }}
                         </button>
 
-                        <button v-if="quiz.can.unpublish" type="button" class="font-medium underline" @click="unpublish(quiz)">Unpublish</button>
+                        <button v-if="quiz.can.unpublish" type="button" class="font-medium underline" @click="unpublish(quiz)">
+                            {{ t('studio.unpublish') }}
+                        </button>
 
-                        <button v-if="quiz.can.duplicate" type="button" class="font-medium underline" @click="duplicate(quiz)">Duplicate</button>
+                        <button v-if="quiz.can.duplicate" type="button" class="font-medium underline" @click="duplicate(quiz)">
+                            {{ t('studio.duplicate') }}
+                        </button>
 
                         <!-- Sharing. Published only: an unpublished quiz or a
                              draft 404s for everyone but its creator, so the
@@ -222,9 +226,9 @@ const destroy = (quiz: StudioQuiz): void => {
                             :class="failed === quiz.ulid ? 'text-danger-text' : copied === quiz.ulid ? 'text-success-text' : ''"
                             @click="copy(quiz.ulid)"
                         >
-                            <span v-if="copied === quiz.ulid">Link copied</span>
-                            <span v-else-if="failed === quiz.ulid">Press Ctrl+C</span>
-                            <span v-else>Copy link</span>
+                            <span v-if="copied === quiz.ulid">{{ t('studio.link_copied') }}</span>
+                            <span v-else-if="failed === quiz.ulid">{{ t('studio.copy_failed') }}</span>
+                            <span v-else>{{ t('studio.copy_link') }}</span>
                         </button>
 
                         <!-- R9.5 — stays available after unpublishing. -->
@@ -233,11 +237,11 @@ const destroy = (quiz: StudioQuiz): void => {
                             :href="`/studio/quizzes/${quiz.ulid}/stats`"
                             class="font-medium underline"
                         >
-                            Stats
+                            {{ t('studio.stats') }}
                         </Link>
 
                         <button v-if="quiz.can.delete" type="button" class="text-danger-text font-medium underline" @click="destroy(quiz)">
-                            Delete
+                            {{ t('studio.delete') }}
                         </button>
                     </div>
                 </div>
@@ -262,28 +266,26 @@ const destroy = (quiz: StudioQuiz): void => {
             aria-labelledby="publish-title"
         >
             <div class="bg-surface w-full max-w-md rounded-lg p-6">
-                <h2 id="publish-title" class="text-lg font-semibold">Publish “{{ publishing.title }}”</h2>
+                <h2 id="publish-title" class="text-lg font-semibold">{{ t('studio.publish_title', { title: publishing.title }) }}</h2>
 
-                <p class="text-text-muted mt-2 text-sm">
-                    Once published, the questions, options and timer are fixed permanently. To change anything later, duplicate it as a draft.
-                </p>
+                <p class="text-text-muted mt-2 text-sm">{{ t('studio.publish_fixed') }}</p>
 
                 <fieldset class="mt-5 space-y-3">
-                    <legend class="text-sm font-medium">Who can find it?</legend>
+                    <legend class="text-sm font-medium">{{ t('studio.who_can_find') }}</legend>
 
                     <label class="flex items-start gap-2 text-sm">
                         <input v-model="publishForm.is_listed" type="radio" :value="true" class="mt-1" />
                         <span>
-                            <span class="font-medium">Listed</span>
-                            <span class="text-text-muted block">Shown on Explore to everyone.</span>
+                            <span class="font-medium">{{ t('studio.listed') }}</span>
+                            <span class="text-text-muted block">{{ t('studio.listed_hint') }}</span>
                         </span>
                     </label>
 
                     <label class="flex items-start gap-2 text-sm">
                         <input v-model="publishForm.is_listed" type="radio" :value="false" class="mt-1" />
                         <span>
-                            <span class="font-medium">Unlisted</span>
-                            <span class="text-text-muted block"> Only reachable by its link. Anyone with the link can play it. </span>
+                            <span class="font-medium">{{ t('studio.unlisted') }}</span>
+                            <span class="text-text-muted block">{{ t('studio.unlisted_hint') }}</span>
                         </span>
                     </label>
                 </fieldset>
@@ -299,7 +301,7 @@ const destroy = (quiz: StudioQuiz): void => {
                 </p>
 
                 <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" class="px-3 py-2 text-sm" @click="publishing = null">Cancel</button>
+                    <button type="button" class="px-3 py-2 text-sm" @click="publishing = null">{{ t('studio.cancel') }}</button>
 
                     <button
                         type="button"
@@ -307,7 +309,7 @@ const destroy = (quiz: StudioQuiz): void => {
                         class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
                         @click="confirmPublish"
                     >
-                        Publish
+                        {{ t('studio.publish') }}
                     </button>
                 </div>
             </div>

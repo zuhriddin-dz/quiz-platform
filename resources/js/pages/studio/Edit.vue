@@ -9,6 +9,7 @@
  * Nothing here blocks an incomplete question (R3.4). The counters below tell
  * the creator what publishing will still require, but Save always works.
  */
+import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -32,6 +33,8 @@ const props = defineProps<{
         questions: QuestionForm[];
     };
 }>();
+
+const { t } = useI18n();
 
 const OPTION_COUNT = 4;
 
@@ -87,13 +90,13 @@ const publishBlockers = computed<string[]>(() => {
     const blockers: string[] = [];
 
     if (form.questions.length < minQuestions) {
-        blockers.push(`Needs at least ${minQuestions} questions (has ${form.questions.length}).`);
+        blockers.push(t('editor.blocker_min', { min: minQuestions, total: form.questions.length }));
     }
 
     const incomplete = form.questions.length - completeCount.value;
 
     if (incomplete > 0) {
-        blockers.push(`${incomplete} question${incomplete === 1 ? '' : 's'} still need a prompt, four distinct options and a correct answer.`);
+        blockers.push(t('editor.blocker_incomplete', { count: incomplete }));
     }
 
     return blockers;
@@ -105,19 +108,19 @@ const submit = (): void => {
 </script>
 
 <template>
-    <Head :title="`Editing ${quiz.title}`" />
+    <Head :title="t('studio.editing', { title: quiz.title })" />
 
     <main class="mx-auto max-w-3xl">
         <header class="mb-8 flex items-baseline justify-between gap-4">
-            <h1 class="font-display text-3xl leading-tight">Edit draft</h1>
-            <Link href="/studio" class="text-sm underline">Back to Studio</Link>
+            <h1 class="font-display text-3xl leading-tight">{{ t('editor.title') }}</h1>
+            <Link href="/studio" class="text-sm underline">{{ t('studio.back_to_studio') }}</Link>
         </header>
 
         <form class="space-y-10" @submit.prevent="submit">
             <!-- Quiz fields (R3.2) -->
             <section class="space-y-6">
                 <div>
-                    <label for="title" class="block text-sm font-medium">Title</label>
+                    <label for="title" class="block text-sm font-medium">{{ t('create.field_title') }}</label>
                     <input
                         id="title"
                         v-model="form.title"
@@ -130,7 +133,7 @@ const submit = (): void => {
 
                 <div>
                     <label for="description" class="block text-sm font-medium">
-                        Description <span class="text-text-muted font-normal">(optional)</span>
+                        {{ t('create.field_description') }} <span class="text-text-muted font-normal">{{ t('create.optional') }}</span>
                     </label>
                     <textarea
                         id="description"
@@ -143,7 +146,7 @@ const submit = (): void => {
 
                 <div class="flex flex-wrap items-end gap-6">
                     <div>
-                        <label for="seconds" class="block text-sm font-medium">Seconds per question</label>
+                        <label for="seconds" class="block text-sm font-medium">{{ t('create.field_seconds') }}</label>
                         <input
                             id="seconds"
                             v-model.number="form.seconds_per_question"
@@ -159,8 +162,8 @@ const submit = (): void => {
             <!-- Questions (R3.3) -->
             <section>
                 <div class="mb-4 flex items-baseline justify-between gap-4">
-                    <h2 class="label-eyebrow">Questions</h2>
-                    <p class="text-text-muted text-xs">{{ completeCount }} of {{ form.questions.length }} complete</p>
+                    <h2 class="label-eyebrow">{{ t('editor.questions') }}</h2>
+                    <p class="text-text-muted text-xs">{{ t('editor.complete_count', { count: completeCount, total: form.questions.length }) }}</p>
                 </div>
 
                 <ol class="space-y-6">
@@ -171,18 +174,20 @@ const submit = (): void => {
                     >
                         <div class="mb-3 flex items-center justify-between gap-4">
                             <span class="text-text-muted text-xs font-medium">
-                                Question {{ index + 1 }}
-                                <span v-if="!isComplete(question)" class="text-text-muted">— incomplete</span>
+                                {{ t('editor.question_number', { number: index + 1 }) }}
+                                <span v-if="!isComplete(question)" class="text-text-muted">{{ t('editor.incomplete') }}</span>
                             </span>
 
-                            <button type="button" class="text-danger-text text-xs underline" @click="removeQuestion(index)">Remove</button>
+                            <button type="button" class="text-danger-text text-xs underline" @click="removeQuestion(index)">
+                                {{ t('editor.remove') }}
+                            </button>
                         </div>
 
                         <input
                             v-model="question.prompt"
                             type="text"
                             maxlength="200"
-                            placeholder="Prompt"
+                            :placeholder="t('editor.prompt_placeholder')"
                             class="border-border-subtle w-full rounded-lg border px-3 py-2"
                         />
                         <p v-if="form.errors[`questions.${index}.prompt` as keyof typeof form.errors]" class="text-danger-text mt-1 text-sm">
@@ -198,13 +203,13 @@ const submit = (): void => {
                                     type="radio"
                                     :value="optionIndex"
                                     :name="`correct-${index}`"
-                                    :aria-label="`Option ${optionIndex + 1} is correct`"
+                                    :aria-label="t('editor.option_correct', { number: optionIndex + 1 })"
                                 />
                                 <input
                                     v-model="question.options[optionIndex]"
                                     type="text"
                                     maxlength="80"
-                                    :placeholder="`Option ${optionIndex + 1}`"
+                                    :placeholder="t('editor.option_placeholder', { number: optionIndex + 1 })"
                                     class="border-border-subtle w-full rounded-lg border px-3 py-1.5"
                                 />
                             </label>
@@ -218,13 +223,13 @@ const submit = (): void => {
                     class="border-border-subtle mt-4 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50"
                     @click="addQuestion"
                 >
-                    Add question
+                    {{ t('editor.add_question') }}
                 </button>
             </section>
 
             <!-- Advisory only: saving an incomplete draft is allowed (R3.4). -->
             <aside v-if="publishBlockers.length > 0" class="border-border-subtle bg-surface-soft text-text-muted rounded-lg border p-4 text-sm">
-                <p class="font-medium">Not ready to publish yet</p>
+                <p class="font-medium">{{ t('editor.not_ready') }}</p>
                 <ul class="mt-1 list-inside list-disc">
                     <li v-for="blocker in publishBlockers" :key="blocker">{{ blocker }}</li>
                 </ul>
@@ -236,10 +241,10 @@ const submit = (): void => {
                     :disabled="form.processing"
                     class="bg-accent text-on-accent rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
                 >
-                    Save draft
+                    {{ t('editor.save') }}
                 </button>
 
-                <span v-if="form.recentlySuccessful" class="text-success-text text-sm">Saved.</span>
+                <span v-if="form.recentlySuccessful" class="text-success-text text-sm">{{ t('editor.saved') }}</span>
             </div>
         </form>
     </main>
