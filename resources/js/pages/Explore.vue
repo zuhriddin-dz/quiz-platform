@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * GET / — Explore. R7.1, R7.2.
- *
- * Published and listed quizzes only. Sort and search both
- * live in the URL, so any view of Explore is a shareable link — which is why
- * each control does a GET rather than holding local state.
- */
 import EmptyState from '@/components/EmptyState.vue';
 import QuizCard from '@/components/QuizCard.vue';
 import { useI18n } from '@/composables/useI18n';
@@ -38,26 +31,14 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-/* The label is a KEY, not a word: resolving it here would freeze it at the
-   language this module was first evaluated in. */
 const SORTS = [
     { value: 'popular', key: 'explore.sort_popular' },
     { value: 'played', key: 'explore.sort_played' },
     { value: 'newest', key: 'explore.sort_newest' },
 ] as const;
 
-/*
- * Laravel's paginator writes HTML entities into its labels — "&laquo; Previous",
- * "Next &raquo;". The old code rendered them with `v-html`, which was wrong
- * twice over: on the `<Link>` component `v-html` replaces the component's own
- * slot content rather than filling it (ESLint's
- * `vue/no-v-text-v-html-on-component`), and it put server-rendered HTML into
- * the page to display two punctuation marks.
- *
- * Decoding the entities the paginator actually emits gives real typographic
- * characters and no HTML at all. A generic decoder via `innerHTML` would
- * reintroduce exactly the injection surface this removes, so it is a map.
- */
+/* The paginator writes HTML entities into its labels. A map, not a generic
+   decoder, so no server-rendered HTML is put back into the page. */
 const ENTITIES: Record<string, string> = {
     '&laquo;': '«',
     '&raquo;': '»',
@@ -81,32 +62,15 @@ const apply = (changes: Record<string, string | null>): void => {
     router.get('/', next, { preserveState: false, preserveScroll: true });
 };
 
-/*
- * Segmented controls rather than selects: three options each, always visible,
- * one tap instead of two — and the current state is readable without opening
- * anything.
- */
 const segment = (active: boolean): string => (active ? 'bg-surface text-text shadow-[var(--shadow-card)]' : 'text-text-muted hover:text-text');
 
-/*
- * Whether this view is the LANDING page or a result set. Searching or
- * filtering means the visitor already knows what they want, so the hero would
- * be in the way of the answer; page 2 means they are working through a list.
- */
 const isLanding = computed(() => !props.filters.q && props.quizzes.current_page === 1);
 
-/*
- * The hero's primary action is a specific quiz, not a scroll link. A landing
- * page for a game should be one click from playing, and "Browse quizzes" on a
- * page that is already showing the quizzes is a button that does nothing.
- */
 const featured = computed(() => props.quizzes.data[0] ?? null);
 
 /* Shared from HandleInertiaRequests, not a page prop. */
 const signedIn = computed<boolean>(() => usePage().props.auth?.user != null);
 
-/* Narrowed here rather than in the template: `filters.q` is nullable, and a
-   `:term` placeholder filled with "null" is worse than an empty heading. */
 const term = computed<string>(() => props.filters.q ?? '');
 </script>
 
@@ -114,14 +78,6 @@ const term = computed<string>(() => props.filters.q ?? '');
     <Head :title="t('explore.page_title')" />
 
     <div>
-        <!--
-            The landing hero. Shown only when nothing is being searched or
-            filtered: once a visitor has asked a question, the answer should be
-            the first thing on screen.
-
-            Measured against the accent tint it sits on: heading 16.06:1,
-            body 6.00:1, button edge 4.47:1.
-        -->
         <section v-if="isLanding" class="bg-accent-surface border-border-subtle mb-12 rounded-xl border px-6 py-12 sm:px-10 sm:py-16">
             <div class="measure">
                 <h1 class="font-display text-3xl leading-tight sm:text-4xl">{{ t('explore.hero_title') }}</h1>
@@ -151,8 +107,6 @@ const term = computed<string>(() => props.filters.q ?? '');
             <p class="text-text-muted mt-2">{{ t('explore.total', { count: quizzes.total }) }}</p>
         </header>
 
-        <!-- The catalogue. On the landing page it gets its own heading, so the
-             grid reads as a section rather than as loose cards under a hero. -->
         <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
             <h2 v-if="isLanding" class="font-display text-xl">{{ t('explore.count_to_play', { count: quizzes.total }) }}</h2>
 
@@ -176,9 +130,6 @@ const term = computed<string>(() => props.filters.q ?? '');
             </div>
         </div>
 
-        <!-- R10.4 — two different empty states, because they need different
-             answers: a filter that matched nothing is the user's doing, an
-             empty site is ours. -->
         <EmptyState v-if="quizzes.data.length === 0 && filters.q" :title="t('explore.empty_filtered_title')" :body="t('explore.empty_filtered_body')">
             <template #action>
                 <button

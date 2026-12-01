@@ -9,33 +9,12 @@ use App\Models\Quiz;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<Question>
- */
+/** @extends Factory<Question> */
 class QuestionFactory extends Factory
 {
-    /**
-     * Always produces a COMPLETE question: four distinct non-empty options and
-     * a correct index. Incomplete states are opt-in, because the interesting
-     * failure is a draft that cannot publish, and a test should name that.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
-        /*
-         * Options must be distinct after trimming and case-folding (R4.1).
-         *
-         * `$this->faker->unique()->words(4)` does NOT do that: unique()
-         * applies to the ARRAY words() returns, not to the words inside it,
-         * so a single question could get ['dog', 'cat', 'dog', 'bird'] and
-         * silently fail publish validation. That is what made
-         * `withQuestions(15)` unpublishable about half the time.
-         *
-         * Building from one stem with distinct suffixes guarantees it, with
-         * no reliance on faker's uniqueness pool (which 15 questions x 4
-         * options can exhaust).
-         */
         $stem = $this->faker->word().'-'.Str::lower(Str::random(6));
 
         $options = array_map(

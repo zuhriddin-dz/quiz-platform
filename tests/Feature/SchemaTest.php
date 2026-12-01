@@ -15,13 +15,6 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Phase 2 gate — R2.1 to R2.6.
- *
- * Runs on SQLite in-memory, so passing here also proves the migrations are
- * portable (R0.4). Postgres is covered by running `migrate:fresh` against the
- * dev container.
- */
 it('creates all seven tables', function () {
     foreach ([
         'users',
@@ -65,9 +58,6 @@ it('builds a quiz with questions, a run and an answer', function () {
 });
 
 it('casts enums and json columns on the way back out', function () {
-    // The questions go through the factory's has() so they are written while
-    // the quiz is still a draft; adding one to a published quiz is refused by
-    // design (R4.2).
     $quiz = Quiz::factory()
         ->published()
         ->withSpecificQuestions(Question::factory()->withOptions(['a', 'b', 'c', 'd'], 2))

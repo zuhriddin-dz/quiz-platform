@@ -12,24 +12,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * R4.4 — "Other players' runs still in progress are closed as abandoned on
- * their next request."
- *
- * Lazy rather than eager, exactly as the spec words it. Unpublishing does not
- * reach into other players' sessions; the next thing they do closes the run.
- *
- * Two conditions, both necessary:
- *   - the quiz is no longer published — a draft or an unpublished quiz
- *   - the quiz is not the player's own — a creator test-playing their own
- *     draft must not have their run killed, and drafts are playable by their
- *     creator by design
- *
- * Cost: one indexed lookup per request for a signed-in user or a guest with a
- * token. `quiz_runs (quiz_id, user_id, status)` and
- * `quiz_runs (quiz_id, guest_token, status)` exist for exactly this, and the
- * UPDATE only runs when something is actually stale.
- */
 final class CloseStaleRuns
 {
     public function handle(Request $request, Closure $next): Response
@@ -67,9 +49,6 @@ final class CloseStaleRuns
             return;
         }
 
-        // A mass update on purpose: no model events, no per-row hydration, and
-        // the exactly-one-owner guard has nothing to check here since neither
-        // owner column is touched.
         QuizRun::whereKey($staleIds)->update([
             'status' => RunStatus::Abandoned->value,
             'finished_at' => now(),

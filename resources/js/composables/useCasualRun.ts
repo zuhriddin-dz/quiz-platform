@@ -6,29 +6,19 @@ import { pointsFor } from '@/lib/scoring';
 import type { AnswerOutcome, CasualAnswerEntry, CasualVerdict, PlayPhase, ShuffledQuestion, StartedCasualRun } from '@/types/play';
 import { computed, ref } from 'vue';
 
+const COUNTDOWN_FROM = 3;
+
+const FEEDBACK_MS = 1100;
+
 /**
- * The casual state machine.
+ * The play loop.
  *
  *   idle -> countdown -> question -> feedback -> question -> ... -> finished
  *
- * Note what is missing: there is no `checking` phase (R6.2). Every answer is
- * resolved from a precomputed boolean, so the next question appears on the
- * same frame as the click.
- *
- * Everything else is shared with strict mode: the same timer, the same focus
- * guard, the same scoring rule. R12.1 removed the early exit — every question
- * is played, and the log is posted once at the end.
+ * Every question is played and scored; nothing ends a run early. The answer
+ * log is posted once, at the end, and the server re-checks it.
  */
-const COUNTDOWN_FROM = 3;
-
-/** Long enough to read two words and a number, and no longer: a question
- *  lasts 2-10 seconds, so this pause is inside the game's own rhythm. */
-const FEEDBACK_MS = 1100;
-
 export function useCasualRun(quizUlid: string) {
-    /* Called during the quiz page's setup, so `usePage()` inside `useI18n`
-       resolves; the two failure messages below are the only text this file
-       produces. */
     const { t } = useI18n();
 
     const phase = ref<PlayPhase>('idle');
@@ -132,9 +122,6 @@ export function useCasualRun(quizUlid: string) {
                 answers: log,
             });
 
-            // The server's score is authoritative, even in casual mode: it
-            // re-checks every answer (R6.4), so the running total shown during
-            // play is a preview and this is the real one.
             score.value = verdict.score;
             maxScore.value = verdict.max_score;
             result.value = verdict;
@@ -145,10 +132,6 @@ export function useCasualRun(quizUlid: string) {
         }
     };
 
-    /**
-     * One entry per question, appended as it happens. The server re-checks
-     * correctness anyway (R6.4), so what is recorded here is only a claim.
-     */
     const answer = (displayedIndex: number | null, reason?: 'timeout' | 'focus_lost'): void => {
         if (answeredThisQuestion || phase.value !== 'question') {
             return;
@@ -168,13 +151,6 @@ export function useCasualRun(quizUlid: string) {
         // Instant: a precomputed boolean, no await (R6.2).
         const isCorrect = chosen !== null && current.correctness[chosen];
 
-        /*
-         * R12.2 — scored in the browser with the SAME rule the server uses,
-         * so the number shown during play matches the one stored at the end.
-         * The server re-scores from this log and its answer is authoritative;
-         * this exists so the player is not told "+0" and then shown a
-         * different total.
-         */
         const points = pointsFor(isCorrect, timeMs / 1000, secondsPerQuestion.value, pointsPerQuestion.value, baseFraction.value);
 
         if (reason) {
@@ -254,8 +230,6 @@ export function useCasualRun(quizUlid: string) {
             baseFraction.value = started.run.base_fraction;
             maxScore.value = started.run.max_score;
 
-            // Hashing happens here, during the countdown, so the first click
-            // is never waiting on crypto.
             const [prepared] = await Promise.all([prepare(started.questions, started.run.salt), runCountdown()]);
 
             questions.value = prepared;

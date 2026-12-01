@@ -3,10 +3,11 @@
 Source of truth: `quiz-prd-v2.pdf`. Target: `quiz-app/`.
 Plan written 2026-11-25. Estimated **13–16 dev-days** across 11 phases.
 
-> **Status, 2026-11-26: all 11 phases written (R0.1 → R10.5). Nothing has been run, built or
-> tested.** The Laravel starter kit still has to be scaffolded in — see `docker.md` for the
-> scaffold-then-merge sequence — and each phase's doc in `docs/` lists what to expect on first run.
-> Start with Phase 0's gate and work forward; `QA.md` covers what the test suite cannot reach.
+> **Status: built, tested and deployed.** All 11 phases below are done, plus four that came after
+> this plan was written: AI generation (11), scored runs replacing sudden death (12), a single play
+> mode (13) and three interface languages (14). Those four changed rules stated below, so where
+> this document and the phase notes in `docs/` disagree, the phase notes are current.
+> `README.md` describes what the app actually does; `QA.md` covers what the suite cannot reach.
 
 Each phase states its **requirements (R)** first, then the files that serve them, then the **gate**
 that must pass before the next phase starts. No phase is "done" until its gate is green.

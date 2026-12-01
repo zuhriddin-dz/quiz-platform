@@ -1,18 +1,4 @@
 <script setup lang="ts">
-/**
- * R5.9 — the two option layouts.
- *
- * Desktop (hover: hover AND pointer: fine): W centred on top, A / S / D in a
- * row beneath, key hints drawn on the options.
- * Touch: a plain 2x2 grid, no hotkeys and no key hints.
- *
- * There are no other hotkeys at all — no 1-4, no A-D labels. The keys map to
- * DISPLAY positions, so they mean the same thing visually every run even
- * though the options behind them are shuffled.
- *
- * Colours are semantic tokens, so this component renders correctly on the dark
- * play surface without knowing the surface is dark.
- */
 import { useI18n } from '@/composables/useI18n';
 import { onBeforeUnmount, onMounted } from 'vue';
 
@@ -54,10 +40,6 @@ const onKeydown = (event: KeyboardEvent): void => {
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-/*
- * The picked-wrong option is marked by border, tint AND an explicit label, so
- * the state is never carried by colour alone.
- */
 const optionClass = (index: number): string =>
     props.wrongIndex === index ? 'border-danger-border text-danger-text' : 'border-border-subtle hover:border-border-strong';
 </script>

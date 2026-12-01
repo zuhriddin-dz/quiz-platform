@@ -6,10 +6,6 @@ use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\User;
 
-/**
- * Phase 3 gate — R3.1, R3.2, R3.4 (the quiz's own fields).
- */
-
 // -------------------------------------------------------------------- R3.1
 
 it('lists only the signed-in creator’s quizzes', function () {

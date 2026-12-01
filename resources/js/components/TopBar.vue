@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * R7.7 — logo and search on the left; Creator Studio and the avatar menu on
- * the right, or "Sign in with Google" for guests.
- *
- * R7.8 — Creator Studio is a sign-in prompt for guests, not a hidden link:
- * they should be able to see that creating quizzes exists.
- *
- * R14.1 — the language switcher sits here, outside the avatar menu, so it is
- * reachable by the guest who most needs it.
- */
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { useI18n } from '@/composables/useI18n';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -37,8 +27,6 @@ const submit = (): void => {
     });
 };
 
-/* A menu that cannot be dismissed by clicking away or pressing Escape is a
-   trap on touch, where there is no other obvious way out. */
 const onDocumentClick = (event: MouseEvent): void => {
     if (menuOpen.value && !menuRoot.value?.contains(event.target as Node)) {
         menuOpen.value = false;
@@ -63,8 +51,6 @@ onBeforeUnmount(() => {
 <template>
     <header class="border-border-subtle bg-bg/85 border-b backdrop-blur-sm">
         <div class="mx-auto flex max-w-7xl items-center gap-5 px-6 py-3.5">
-            <!-- The wordmark is serif, like the quiz titles and prompts: the
-                 one place the identity is stated outright. -->
             <Link href="/" class="font-display shrink-0 text-xl leading-none tracking-tight" :aria-label="t('nav.home_aria')">
                 Quiz<span class="text-accent-text">.</span>
             </Link>

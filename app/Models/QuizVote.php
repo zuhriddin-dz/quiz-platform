@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One upvote. The unique (user_id, quiz_id) pair in the schema is what makes
- * voting a toggle; this model is deliberately thin.
- *
  * @property int $id
  * @property int $user_id
  * @property int $quiz_id

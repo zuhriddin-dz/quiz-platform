@@ -55,3 +55,9 @@ jobs:
 
       - name: Lint frontend
         run: npm run lint -- --no-fix
+
+      # Key parity, placeholder parity and plural-form limits across
+      # lang/{en,ru,uz}. Nothing else notices a key that exists in English and
+      # not in Uzbek until it renders as its own name on screen.
+      - name: Check language files
+        run: python docs/design/lang_check.py

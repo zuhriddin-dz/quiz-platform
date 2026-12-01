@@ -8,9 +8,6 @@ use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\User;
 
-/**
- * Phase 4 gate — R4.1 and R4.3.
- */
 function publishable(User $creator, int $questions = 5): Quiz
 {
     return Quiz::factory()->for($creator)->withQuestions($questions)->create();

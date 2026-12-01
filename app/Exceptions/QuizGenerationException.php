@@ -6,24 +6,12 @@ namespace App\Exceptions;
 
 use RuntimeException;
 
-/**
- * R11.6 — one exception type for every way generation can fail, carrying a
- * message that is safe to show a creator.
- *
- * The distinction that matters: `$message` is for the human, and the named
- * constructors below are the only place that wording is chosen. Nothing from
- * the API response body is ever put in it — a provider error can contain
- * request echoes, and those could contain the source text. The technical
- * detail goes to the log instead, via `$context`.
- */
 final class QuizGenerationException extends RuntimeException
 {
     /** @var array<string, mixed> */
     public array $context = [];
 
-    /**
-     * @param  array<string, mixed>  $context
-     */
+    /** @param  array<string, mixed>  $context */
     private static function make(string $message, array $context = []): self
     {
         $exception = new self($message);
@@ -44,13 +32,6 @@ final class QuizGenerationException extends RuntimeException
 
     public static function unreadableFile(string $extension): self
     {
-        /*
-         * Two messages rather than one with a placeholder. The sentence has to
-         * name the kind of file when it can ("That .pdf file") and not name
-         * one when it cannot, and the version this replaced built it with
-         * sprintf and the literal word "file" -- which read "That file file
-         * could not be read" for a file with no extension.
-         */
         return self::make(
             $extension === ''
                 ? __('app.ai.unreadable_file_plain')
@@ -86,9 +67,6 @@ final class QuizGenerationException extends RuntimeException
         return self::make(__('app.ai.unreachable'));
     }
 
-    /**
-     * The model stopped before it finished — usually the output token ceiling.
-     */
     public static function incomplete(?string $reason): self
     {
         return self::make(
@@ -97,11 +75,6 @@ final class QuizGenerationException extends RuntimeException
         );
     }
 
-    /**
-     * Structured Outputs guarantees SHAPE, not willingness: the model can
-     * still refuse. OpenAI's own guidance is that apps must handle refusals
-     * explicitly rather than assume valid JSON.
-     */
     public static function refused(): self
     {
         return self::make(__('app.ai.declined'));

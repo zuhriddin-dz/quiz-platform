@@ -44,22 +44,11 @@ class Question extends Model
         ];
     }
 
-    /**
-     * R4.2 — questions are content, so they freeze with their quiz.
-     *
-     * Covers create, update and delete: once a quiz leaves draft, its question
-     * set is fixed. `SyncQuestions` only ever runs on drafts (the policy sees
-     * to that), so this never fires in normal use — it is here to make the
-     * guarantee unconditional.
-     */
     protected static function booted(): void
     {
         $guard = function (self $question): void {
             $quiz = $question->quiz;
 
-            // A question being created alongside a brand-new quiz, or one
-            // whose quiz row is already gone (a cascading delete), has nothing
-            // to protect.
             if ($quiz === null) {
                 return;
             }
@@ -84,11 +73,6 @@ class Question extends Model
         return $this->hasMany(RunAnswer::class);
     }
 
-    /**
-     * The correct option's TEXT, which is what the casual-mode answer hash is
-     * built from (R6.1) — not its index, so the client can verify a choice it
-     * shuffled itself without knowing the original order.
-     */
     public function correctOptionText(): ?string
     {
         if ($this->correct_option_index === null) {
@@ -98,10 +82,6 @@ class Question extends Model
         return $this->options[$this->correct_option_index] ?? null;
     }
 
-    /**
-     * Publish-readiness of this one question (R4.1). The full check, including
-     * the 5-15 question count, belongs to Phase 4.
-     */
     public function isComplete(): bool
     {
         if (trim($this->prompt) === '' || $this->correct_option_index === null) {

@@ -6,11 +6,6 @@ use App\Models\Quiz;
 use App\Models\QuizUserStat;
 use App\Models\User;
 
-/**
- * Phase 7 gate — R7.6. The sidebar half of R7.7 went with the sidebar
- * itself (R13.2); this history is now reached from the avatar menu.
- */
-
 // -------------------------------------------------------------------- R7.6
 
 it('needs sign-in', function () {

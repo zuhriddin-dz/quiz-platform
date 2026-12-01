@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The privacy policy. Google's OAuth consent screen requires a public URL for
- * it before an app can be published.
- *
- * Written from an audit of what the code actually does, not from a template.
- * Every claim here maps to something real:
- *
- *   - the four stored user fields        -> User::$fillable
- *   - "never shown to anyone"            -> User::$hidden + HandleInertiaRequests
- *   - the guest cookie and its lifetime  -> GuestToken
- *   - the OpenAI paragraph               -> SourceText + QuizGenerator
- *
- * A policy that drifts from the code is a false promise, so the specifics come
- * in as props rather than being typed into the markup.
- */
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head } from '@inertiajs/vue3';
 

@@ -1,23 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 
-/**
- * R5.8 — the client timer, which is FOR DISPLAY ONLY.
- *
- * The server decides whether an answer was in time (R5.3). This exists so the
- * player can see the pressure, and so the client can report `timeout` when it
- * reaches zero.
- *
- * Two behaviours that matter:
- *
- * 1. It PAUSES during the network round trip. Without that, the latency of
- *    answering question 3 would be charged to question 4, and a slow
- *    connection would feel like a shrinking timer.
- *
- * 2. It measures with `performance.now()` deltas rather than counting
- *    interval ticks. A background tab throttles timers to once a second or
- *    worse, so a tick count would drift badly — and this timer is the thing
- *    that fires `timeout`.
- */
 export function useRunTimer(onExpire: () => void) {
     const durationMs = ref(0);
     const remainingMs = ref(0);

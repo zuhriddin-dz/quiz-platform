@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * Phase 1 gate — R1.2.
- *
- * The starter kit's password, registration, reset and verification flows are
- * removed, not hidden. This test is the tripwire: if a future dependency
- * upgrade reinstates the kit's routes, it fails.
- */
-
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 

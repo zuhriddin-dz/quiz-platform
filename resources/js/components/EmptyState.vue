@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * R10.4 — one empty state, used by Explore, My plays and the Studio list.
- *
- * It exists for consistency rather than code saving: three hand-written dashed
- * boxes drift in padding, tone and text size, and an empty app is the first
- * thing a new user sees. The `action` slot keeps the useful ones from being
- * dead ends.
- */
 defineProps<{ title: string; body?: string }>();
 </script>
 

@@ -5,15 +5,6 @@ declare(strict_types=1);
 use App\Enums\QuizStatus;
 use App\Support\Locales;
 
-/**
- * R14.1 gate — English, Russian and Uzbek.
- *
- * Three things are worth a test here, and they are not the obvious one. That
- * the switcher sets a cookie is easy; what breaks quietly is the ORDER the
- * locale is resolved in, the cookie being readable at all, and the three
- * language files drifting apart until a key renders as its own name.
- */
-
 /** The `i18n` prop as the page received it. */
 function sharedI18n(): array
 {
@@ -46,12 +37,6 @@ it('falls back to English for a language it does not have', function () {
     expect(sharedI18n()['locale'])->toBe('en');
 });
 
-/*
- * The cookie has to WIN. Choosing a language is a deliberate act and
- * `Accept-Language` is usually whatever the device shipped with, so a Russian
- * speaker reading the app in Uzbek must not be sent back to Russian on every
- * navigation.
- */
 it('prefers a chosen language over the browser header', function () {
     $this->withHeader('Accept-Language', 'ru-RU,ru;q=0.9')
         ->withUnencryptedCookie(Locales::COOKIE, 'uz');
@@ -59,13 +44,6 @@ it('prefers a chosen language over the browser header', function () {
     expect(sharedI18n()['locale'])->toBe('uz');
 });
 
-/*
- * This is the one that would have failed silently. `SetLocale` is prepended to
- * the web group, which puts it AHEAD of EncryptCookies — so unless the cookie
- * is excluded from encryption, `$request->cookie()` hands back ciphertext,
- * nothing matches, and every request falls back to English no matter what the
- * visitor picked.
- */
 it('reads the locale cookie unencrypted', function () {
     $this->withUnencryptedCookie(Locales::COOKIE, 'ru');
 
@@ -95,8 +73,6 @@ it('refuses a language it has no file for', function () {
 });
 
 it('lets a guest change language', function () {
-    // Nobody is signed in: the person who most needs the switcher is the one
-    // who cannot read the sign-in button yet.
     $this->from(route('home'))
         ->post(route('locale.store'), ['locale' => 'uz'])
         ->assertRedirect(route('home'));
@@ -119,11 +95,6 @@ it('offers every language, each named in its own language', function () {
         ->and($options->firstWhere('code', 'ru')['label'])->toBe('Русский');
 });
 
-/*
- * Key parity, enforced. A key added to English and forgotten in Uzbek renders
- * as the raw key — "studio.publish_title" on a button — and nothing else in
- * the suite would see it.
- */
 it('has the same keys in all three languages', function () {
     $flatten = function (array $node, string $prefix = '') use (&$flatten): array {
         $out = [];
@@ -152,11 +123,6 @@ it('has the same keys in all three languages', function () {
     }
 });
 
-/*
- * `messages()` deep-merges over English rather than returning one file, because
- * reading a whole group as an array skips Laravel's per-key fallback. Without
- * the merge a key present only in English arrives in the browser as undefined.
- */
 it('falls back to English for a key a translation is missing', function () {
     $messages = Locales::messages('ru');
 

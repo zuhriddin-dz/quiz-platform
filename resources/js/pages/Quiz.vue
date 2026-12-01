@@ -1,20 +1,4 @@
 <script setup lang="ts">
-/**
- * GET /q/{ulid} — the quiz page, and the host of the play loop.
- *
- * Also the share link for unlisted quizzes, so nothing here assumes the
- * visitor arrived from Explore.
- *
- * DESIGN: the page is paper — calm, readable, the title in serif. The moment a
- * run starts it is replaced by a full-viewport `.night` surface. That is not
- * decoration: a run is 2-10 seconds per question under sudden death, and the
- * top bar, sidebar and suggestions are all things you could lose a run by
- * clicking. Taking the viewport removes them and leaves four options lit on a
- * dark field.
- *
- * `.night` repoints the semantic colour tokens (resources/css/app.css), so
- * OptionGrid, Countdown and RunResult need no dark-surface classes of their own.
- */
 import Countdown from '@/components/play/Countdown.vue';
 import OptionGrid from '@/components/play/OptionGrid.vue';
 import RunResult from '@/components/play/RunResult.vue';
@@ -74,11 +58,6 @@ const props = defineProps<{
 
 const quiz = computed(() => props.quiz as FullQuiz);
 
-/* The run composable branches on `unavailable`, which is constant for the
- * page's lifetime, so instantiating conditionally is safe.
- *
- * R13.1 — there is one engine. This block used to hold a pair of every value
- * below, picking between `strict!` and `casual!` on the quiz's mode. */
 const { hasKeyboardLayout } = usePointerLayout();
 const { t } = useI18n();
 
@@ -96,12 +75,6 @@ const options = computed<string[]>(() => run!.question.value?.options ?? []);
 const questionNumber = computed(() => run!.questionNumber.value);
 const questionCount = computed(() => run!.questionCount.value);
 
-/**
- * R12.3 — the option the player just picked wrongly, marked during `feedback`.
- *
- * A wrong answer is no longer the end of the run, so the mark comes from the
- * per-answer outcome and has to clear before the next question.
- */
 const wrongIndex = computed<number | null>(() => run!.wrongIndex.value);
 
 /** What the last answer earned, for the between-questions line. */
@@ -112,11 +85,6 @@ const score = computed(() => run!.score.value);
 const start = (): void => void run!.start();
 const choose = (index: number): void => run!.choose(index);
 
-/**
- * Leave the play surface and return to the quiz page. `phase` is a plain ref
- * on the composable, so the page can put the machine back to rest; the run
- * itself is already finished server-side by this point.
- */
 const exitRun = (): void => {
     run!.phase.value = 'idle';
 };
@@ -129,31 +97,8 @@ const isChecking = computed(() => phase.value === 'checking');
 /** The run has taken the viewport. */
 const inRun = computed(() => !props.unavailable && phase.value !== 'idle');
 
-/* ------------------------------------------------------------------- sound
- * R10.2 — two slots, driven off the ANSWER, so there is exactly one place
- * that decides what is audible.
- */
 const sound = useSound();
 
-/*
- * One sound per question: `win` when the answer was right, `fail` when it was
- * not. It is the answer the player is waiting on, so that is the moment the
- * sound belongs to — a single sting at the end of a run cannot tell you which
- * question you lost.
- *
- * A timeout and a tab left both play `fail` as well. They score the same zero
- * as a wrong pick, and a question that goes silent is read as the app having
- * missed the input rather than as having lost the point.
- *
- * There is no sound at the finish any more. The last answer's sting plays
- * about a second before the result screen appears, and two in a row read as
- * one noise that stuttered. There is still no background bed: it would
- * compete with the player's own reading of the question.
- *
- * The watcher is on `outcome` rather than on `phase`, because `outcome` is a
- * fresh object per answer — so two identical verdicts in a row are two
- * events, which is what the player just did.
- */
 watch(outcome, (now) => {
     if (props.unavailable || now === null) return;
 
@@ -195,18 +140,8 @@ const averageScore = computed(() =>
     props.stats?.average_score === null || props.stats?.average_score === undefined ? null : Math.round(props.stats.average_score),
 );
 
-/*
- * The status word inside "it is a draft", lower-cased so it reads as part of
- * the sentence rather than as a label. Taken from the Studio's own pill
- * strings, so a draft is called the same thing in both places.
- */
 const statusWord = computed<string>(() => t(`studio.status_${quiz.value.status}`).toLocaleLowerCase());
 
-/*
- * Which verdict the last answer earned, as a key rather than a sentence. The
- * nested ternary this replaces built the English words inline, where no
- * translation could reach them.
- */
 const verdictKey = computed<string>(() => {
     if (outcome.value?.correct) return 'correct';
     if (outcome.value?.failure_reason === 'timeout') return 'times_up';
@@ -274,11 +209,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                     {{ t('quiz.start') }}
                 </button>
 
-                <!-- R10.3 — the mute toggle lives HERE, not in the top bar.
-                     It still has to be reachable before a run begins, because
-                     reaching for it mid-question costs you the run — but it
-                     has no business on every catalogue and Studio page, which
-                     is the only place it was ever seen. -->
                 <SoundToggle v-if="quiz.is_playable" />
             </div>
 
@@ -304,8 +234,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 @click="toggleVote"
             >
                 <span aria-hidden="true">▲ {{ quiz.upvotes_count }}</span>
-                <!-- The pressed state is already on the button; the label only
-                     has to say what the number counts. -->
                 <span class="sr-only">{{ t('card.upvotes', { count: quiz.upvotes_count }) }}</span>
             </button>
 
@@ -371,8 +299,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             aria-modal="true"
             :aria-label="t('play.playing', { title: quiz.title })"
         >
-            <!-- The timer is the brightest, widest thing on screen. It freezes
-                 during 'checking', which is the honest thing to show (R5.8). -->
             <div v-if="['question', 'checking', 'feedback'].includes(phase)" class="bg-surface-sunken fixed inset-x-0 top-0 h-1">
                 <div class="bg-accent h-full transition-[width] duration-100 ease-linear" :style="{ width: `${timer.fraction.value * 100}%` }" />
             </div>
@@ -383,9 +309,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
                     <span v-if="['question', 'checking', 'feedback'].includes(phase)" class="tabular-nums">
                         {{ questionNumber }} / {{ questionCount }}
-                        <!-- R12.2 — the score is visible while playing, because
-                             points depend on speed and a player who cannot see
-                             it accumulating has no reason to hurry. -->
                         <span class="text-text ms-3 font-medium tabular-nums">{{ t('play.points_short', { count: score }) }}</span>
                         <span class="text-text-muted ms-3">
                             {{ isChecking ? t('play.checking') : t('play.seconds_short', { count: timer.secondsLeft.value }) }}
@@ -396,10 +319,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <Countdown v-if="phase === 'countdown'" :value="countdown" />
 
                 <div v-else class="flex flex-1 flex-col justify-center">
-                    <!-- Kept during feedback: the options stay visible so you
-                         can see what you picked, and four answers with no
-                         question above them is a riddle. It dims rather than
-                         disappears, so the points line draws the eye. -->
                     <p
                         v-if="showOptions"
                         class="font-display mb-10 text-center text-2xl leading-snug transition-opacity sm:text-3xl"
@@ -417,12 +336,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         @choose="choose"
                     />
 
-                    <!--
-                        R12.3 — what the answer just earned. `aria-live` sits on
-                        a region that is always rendered, with only its TEXT
-                        swapping, because a live region inserted at the same
-                        moment as its content is not reliably announced.
-                    -->
                     <p v-if="showOptions" class="mt-8 min-h-8 text-center text-lg font-medium" aria-live="polite">
                         <template v-if="phase === 'feedback' && outcome">
                             <span :class="outcome.correct ? 'text-success-text' : 'text-danger-text'">

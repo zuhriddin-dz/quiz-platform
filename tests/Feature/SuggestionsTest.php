@@ -8,9 +8,6 @@ use App\Models\User;
 use App\Queries\SuggestedQuizzes;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Phase 8 gate — R8.3 to R8.7.
- */
 function suggestionsFor(Quiz $quiz, ?User $viewer = null): array
 {
     $request = $viewer === null ? test() : test()->actingAs($viewer);
@@ -69,8 +66,6 @@ it('keeps a quiz the viewer attempted but did not ace', function () {
     $current = published();
     $attempted = published();
 
-    // Played, done well, not aced — still worth suggesting, because there
-    // is something left to beat.
     QuizUserStat::factory()->for($viewer)->for($attempted)->scored(80)->create();
 
     expect(collect(suggestionsFor($current, $viewer))->pluck('ulid')->all())
@@ -87,8 +82,6 @@ it('suggests to guests, who have nothing to exclude', function () {
 it('returns at most twelve', function () {
     $current = published();
 
-    // 20 candidates, each by a different creator so the per-creator cap does
-    // not interfere with the limit.
     foreach (range(1, 20) as $index) {
         published(User::factory()->create(), upvotes: $index);
     }
@@ -272,8 +265,6 @@ it('reads the cap from config', function () {
 // -------------------------------------------------------------------- R8.7
 
 it('runs on SQLite without needing log10 in SQL', function () {
-    // The score is computed in PHP precisely so this passes on both drivers:
-    // SQLite's log10 is a compile-time option.
     $current = published();
     published(User::factory()->create(), upvotes: 12);
 
@@ -293,8 +284,6 @@ it('uses one query for the candidates', function () {
 
     app(SuggestedQuizzes::class)->for($current->fresh(), null);
 
-    // The candidate select, plus the eager loads for creator and question
-    // counts. No per-candidate lookups, and no background job.
     expect($queries)->toBeLessThanOrEqual(3);
 });
 
@@ -318,8 +307,6 @@ it('returns card payloads, not models', function () {
 it('is deterministic across reloads', function () {
     $current = published();
 
-    // Three candidates with identical scores: same creator-less state, same
-    // upvotes, same run counts.
     foreach (range(1, 3) as $ignored) {
         published(User::factory()->create(), upvotes: 5);
     }

@@ -6,10 +6,6 @@ use App\Models\Quiz;
 use App\Models\QuizVote;
 use App\Models\User;
 
-/**
- * Phase 8 gate — R8.1, R8.2.
- */
-
 // -------------------------------------------------------------------- R8.1
 
 it('adds a vote and removes it again on a second click', function () {
@@ -111,8 +107,6 @@ it('keeps the cached count equal to the rows', function () {
 });
 
 it('heals a drifted count on the next vote', function () {
-    // The count is DERIVED from the rows inside the transaction, not
-    // incremented, so a column that has drifted repairs itself.
     $quiz = Quiz::factory()->published()->withQuestions(5)->create(['upvotes_count' => 99]);
 
     $this->actingAs(User::factory()->create())->post(route('quiz.vote', $quiz));

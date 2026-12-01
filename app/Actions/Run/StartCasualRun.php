@@ -13,23 +13,6 @@ use App\Support\AnswerHash;
 use App\Support\Scoring;
 use Illuminate\Support\Facades\DB;
 
-/**
- * R6.1 — start a casual run.
- *
- * R13.1 — the one play engine. Everything goes to the client at once so
- * play is instant, and correctness is re-derived on submit instead.
- *
- * Two fields differ from a strict run, and both follow from the client doing
- * the shuffling:
- *
- *   - The server never learns the display order the player saw,
- *     so it cannot map a displayed index — which is why the submitted log
- *     carries ORIGINAL indexes (R6.3).
- *   - `question_order` holds the quiz's authoring order. For a casual run it
- *     is the candidate SET, not the play order; the play order is whatever
- *     the submitted log turns out to be. It is still what `questionCount()`
- *     and membership checks read.
- */
 final class StartCasualRun
 {
     public function handle(Quiz $quiz, ?User $user, ?string $guestToken): array
@@ -46,8 +29,6 @@ final class StartCasualRun
                 'guest_token' => $user === null ? $guestToken : null,
                 'question_order' => $questions->pluck('id')->all(),
                 'salt' => $salt,
-                // No server cursor: there is no per-question round trip to
-                // time, and the client runs its own clock (R6.2).
                 'status' => RunStatus::InProgress,
                 'score' => 0,
                 'max_score' => 0,
@@ -61,27 +42,15 @@ final class StartCasualRun
                     'question_count' => $questions->count(),
                     'seconds_per_question' => $quiz->seconds_per_question,
 
-                    /*
-                     * R12.2 — scored in the browser here, not just previewed:
-                     * casual mode has no round trip per answer (R6.2), so the
-                     * client computes points with these and the server
-                     * re-scores the whole log from the same constants on
-                     * submit. Both sides read `config/quiz.php`.
-                     */
                     'points_per_question' => Scoring::max(),
                     'base_fraction' => Scoring::base(),
                     'max_score' => Scoring::maxScore($questions->count()),
 
-                    // The browser needs the salt to hash what the player
-                    // clicks. This is what makes the answers readable to a
-                    // determined user, and the spec accepts that.
                     'salt' => $salt,
                 ],
                 'questions' => $questions->map(fn (Question $question): array => [
                     'id' => $question->id,
                     'prompt' => $question->prompt,
-                    // ORIGINAL order. The client shuffles for display and
-                    // keeps its own mapping back to these indexes.
                     'options' => $question->options,
                     'answer_hash' => AnswerHash::for(
                         $salt,
@@ -93,10 +62,6 @@ final class StartCasualRun
         });
     }
 
-    /**
-     * Same rule as a strict start (R5.1 step 2): one live run per player per
-     * quiz.
-     */
     private function abandonPreviousRuns(Quiz $quiz, ?User $user, ?string $guestToken): void
     {
         QuizRun::query()

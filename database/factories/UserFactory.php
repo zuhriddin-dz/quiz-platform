@@ -8,14 +8,10 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<User>
- */
+/** @extends Factory<User> */
 class UserFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
@@ -27,9 +23,6 @@ class UserFactory extends Factory
         ];
     }
 
-    /**
-     * A user whose Google profile has no picture set.
-     */
     public function withoutAvatar(): static
     {
         return $this->state(fn (): array => ['avatar_url' => null]);

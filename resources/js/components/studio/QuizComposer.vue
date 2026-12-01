@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The AI composer — the first thing in the Studio.
- *
- * It replaced a "Generate with AI" link to a separate page. A link is a thing
- * you have to already know you want; a composer sitting open on the page you
- * land on is the thing itself. Discovering the feature now costs nothing.
- *
- * It posts to the same `POST /studio/quizzes/generate` endpoint the separate
- * page used, so the server contract is unchanged — including the rate limit
- * and every failure message.
- *
- * Shape: a prompt, an optional file, and the two play settings that are not
- * generated (how many questions, how long each one lasts). Those sit in a
- * quiet row rather than a panel, because most creators will leave them.
- */
 import { useI18n } from '@/composables/useI18n';
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -55,12 +40,6 @@ const take = (file: File | undefined): void => {
 
 const onPick = (event: Event): void => take((event.target as HTMLInputElement).files?.[0]);
 
-/*
- * Drag and drop is an ENHANCEMENT. The label-wrapped input underneath is the
- * real control, so the whole thing still works from the keyboard and for
- * anyone who cannot drag — 2.5.7 wants a single-pointer path to the same
- * result, and clicking the zone is it.
- */
 const onDrop = (event: DragEvent): void => {
     dragging.value = false;
     take(event.dataTransfer?.files?.[0]);
@@ -102,8 +81,6 @@ const submit = (): void => {
 
         <p class="text-text-muted mt-2 text-sm">{{ t('composer.lead') }}</p>
 
-        <!-- Whatever went wrong, above the controls, because after a failure
-             it is the first thing to read. -->
         <p v-if="form.errors.generate" class="border-danger-border text-danger-text mt-5 rounded-lg border px-4 py-3 text-sm" role="alert">
             {{ form.errors.generate }}
         </p>

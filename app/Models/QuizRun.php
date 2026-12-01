@@ -15,8 +15,6 @@ use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
- * One attempt at one quiz.
- *
  * @property string $id
  * @property int $quiz_id
  * @property int|null $user_id
@@ -63,8 +61,6 @@ class QuizRun extends Model
             'score' => 'integer',
             'max_score' => 'integer',
             'correct_count' => 'integer',
-            // Millisecond precision: the timeout decision subtracts this from
-            // the request's arrival time (R5.3).
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
@@ -72,14 +68,6 @@ class QuizRun extends Model
 
     protected static function booted(): void
     {
-        /*
-         * R2.3 — exactly one of user_id / guest_token.
-         *
-         * Enforced here rather than as a CHECK constraint: Postgres and SQLite
-         * spell check constraints differently, and R0.4 bars driver-specific
-         * SQL. A guard on save covers every code path that goes through
-         * Eloquent, which is all of them.
-         */
         static::saving(function (self $run): void {
             $hasUser = $run->user_id !== null;
             $hasGuest = $run->guest_token !== null && $run->guest_token !== '';
@@ -116,10 +104,6 @@ class QuizRun extends Model
         return $this->user_id === null;
     }
 
-    /**
-     * R5.12 — run endpoints accept requests only from the run's owner.
-     * A guest token is compared in constant time: it is a bearer secret.
-     */
     public function isOwnedBy(?User $user, ?string $guestToken): bool
     {
         if ($this->user_id !== null) {

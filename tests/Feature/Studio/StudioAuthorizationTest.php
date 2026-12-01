@@ -5,14 +5,6 @@ declare(strict_types=1);
 use App\Models\Quiz;
 use App\Models\User;
 
-/**
- * Phase 3 gate — R3.5.
- *
- * Two separate rules live here, and they fail differently:
- *   - not the creator        -> 403
- *   - the creator, but not a draft -> 403, because published quizzes are
- *     immutable permanently (§5), not merely locked
- */
 it('refuses the editor to a different user', function () {
     $quiz = Quiz::factory()->for(User::factory())->create();
 

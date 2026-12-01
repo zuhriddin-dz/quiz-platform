@@ -140,10 +140,13 @@ without a second query.
 A player who has merely done well still gets the quiz suggested, which is
 right: they have something left to beat.
 
-## Still not verified
+## Verified by
 
-No PHP ran on the machine this was written on. What passed: `eslint --no-fix`,
-`prettier --check`, the token checker, and `docs/design/php_check.py` (brace
-balance and unused imports, standing in for `php -l` and Pint).
+`php artisan test` in CI, on every push: the scoring arithmetic at both ends of
+the timer, the clamp, a run played to the end after a wrong answer, and the
+stats a finished run writes.
 
-`php artisan test` is the real gate, and it has not run.
+`RunAnswer::$fillable` is the one to watch. `points` was missing from it at
+first, so `create()` dropped the column without an error and every answer
+stored zero while the run total was right. Mass assignment fails silently; a
+test on the stored rows is the only thing that catches it.

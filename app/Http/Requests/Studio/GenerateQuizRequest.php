@@ -9,15 +9,6 @@ use App\Support\SourceText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/**
- * R11.1 — what may be asked of the generator.
- *
- * The quiz's own fields (mode, timer) are chosen by the creator here rather
- * than by the model, because both are play mechanics rather than content: the
- * model has no way to know whether this quiz should be refereed by the server
- * or whether six seconds is right for the audience. Only the title,
- * description and questions are generated.
- */
 final class GenerateQuizRequest extends FormRequest
 {
     public function authorize(): bool
@@ -25,35 +16,18 @@ final class GenerateQuizRequest extends FormRequest
         return $this->user()->can('create', Quiz::class);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $generation = config('openai.generation');
 
         return [
-            /*
-             * Either of these is enough on its own, which is why both are
-             * nullable here and the pairing is checked in withValidator():
-             * "required_without" on both would produce two error messages for
-             * one mistake, on fields the creator may not have been looking at.
-             */
             'brief' => ['nullable', 'string', 'max:'.$generation['max_prompt_characters']],
 
             'source' => [
                 'nullable',
                 'file',
                 'max:'.$generation['max_upload_kilobytes'],
-                /*
-                 * The extension list is the gate, not the MIME type. A .md
-                 * file is reported as text/plain by some browsers and
-                 * text/markdown by others, and a .csv frequently arrives as
-                 * application/vnd.ms-excel — a MIME rule would reject files
-                 * this app can read perfectly well. The extension only picks
-                 * the reader; SourceText then proves the bytes really are
-                 * text before any of them are used.
-                 */
                 'extensions:'.implode(',', SourceText::acceptedExtensions()),
             ],
 
@@ -83,9 +57,7 @@ final class GenerateQuizRequest extends FormRequest
         });
     }
 
-    /**
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     public function messages(): array
     {
         $generation = config('openai.generation');

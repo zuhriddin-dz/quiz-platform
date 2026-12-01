@@ -11,9 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * One signed-in player's standing on one quiz. Upserted inside the end-of-run
- * transaction (R5.11). Guests have no row here.
- *
  * @property int $id
  * @property int $user_id
  * @property int $quiz_id

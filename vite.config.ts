@@ -19,15 +19,11 @@ export default defineConfig({
             },
         }),
         tailwindcss(),
-        // Shells out to `php artisan wayfinder:generate`, which is why PHP and
-        // Node share one container (R0.2).
         wayfinder({
             formVariants: true,
         }),
     ],
     server: {
-        // Bind every interface: this runs inside the `app` container and must
-        // be reachable from the host browser.
         host: '0.0.0.0',
         port: 5173,
         strictPort: true,
@@ -35,8 +31,6 @@ export default defineConfig({
             host: 'localhost',
         },
         watch: {
-            // Windows bind mounts do not deliver inotify events into Linux
-            // containers, so file watching has to poll.
             usePolling: true,
             interval: 300,
         },

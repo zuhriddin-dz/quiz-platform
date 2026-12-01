@@ -9,16 +9,10 @@ use App\Models\QuizUserStat;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<QuizUserStat>
- */
+/** @extends Factory<QuizUserStat> */
 class QuizUserStatFactory extends Factory
 {
-    /**
-     * An ordinary standing: played a few times, scored middlingly.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         return [

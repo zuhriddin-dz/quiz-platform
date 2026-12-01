@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * R3.2 + R3.3 — the editor. One form, one save.
- *
- * Questions are edited in place and PUT as a whole list, because the spec's
- * route table has no question endpoints. Removing a row and saving deletes
- * that question; adding a row and saving creates it.
- *
- * Nothing here blocks an incomplete question (R3.4). The counters below tell
- * the creator what publishing will still require, but Save always works.
- */
 import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -51,8 +41,6 @@ const form = useForm({
     seconds_per_question: props.quiz.seconds_per_question,
     questions: props.quiz.questions.map((question) => ({
         ...question,
-        // A stored question may have fewer than four filled options; the
-        // editor always shows four inputs.
         options: [...question.options, ...Array(OPTION_COUNT).fill('')].slice(0, OPTION_COUNT),
     })),
 });
@@ -196,8 +184,6 @@ const submit = (): void => {
 
                         <div class="mt-3 grid gap-2 sm:grid-cols-2">
                             <label v-for="optionIndex in [0, 1, 2, 3]" :key="optionIndex" class="flex items-center gap-2">
-                                <!-- Picking the correct answer is a radio, so
-                                     exactly one can be chosen. -->
                                 <input
                                     v-model="question.correct_option_index"
                                     type="radio"

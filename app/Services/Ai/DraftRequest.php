@@ -6,33 +6,10 @@ namespace App\Services\Ai;
 
 use App\Models\Question;
 
-/**
- * R11.1 — the request body for one generation, schema and instructions
- * together in one class.
- *
- * They live together on purpose. The schema fixes the SHAPE of the reply and
- * the instructions fix everything the schema cannot express, and those two
- * sets have to stay complementary: every rule dropped from the schema below
- * has a sentence in the prompt covering it, and every one of them is
- * re-checked in PHP by NormaliseQuestions. Three layers, because the first
- * two are the model's to honour and only the third is ours.
- *
- * What Structured Outputs with `strict: true` actually buys: a reply that
- * parses, with exactly these keys and these types, or an explicit refusal.
- * It does NOT buy four DISTINCT options, a prompt under 200 characters, or a
- * correct answer that is actually correct — strict mode rejects `maxLength`,
- * `minItems` and friends outright, so none of those can be expressed here.
- * That is why nothing downstream trusts this reply.
- */
+/** The request body sent to the model: the JSON schema and the prompts. */
 final class DraftRequest
 {
-    /**
-     * Built as the Responses API expects it (`POST /v1/responses`), which is
-     * the endpoint OpenAI's current docs use throughout — not Chat
-     * Completions, whose `response_format` wrapper has a different shape.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public static function body(
         string $model,
         ?string $brief,
@@ -56,13 +33,6 @@ final class DraftRequest
             ],
         ];
 
-        /*
-         * Writing four-option questions from a given text is not a reasoning
-         * problem, so the default is `low`. It is configurable because it is
-         * the cheapest quality dial there is — far cheaper than moving up a
-         * model tier. `none` is valid on the efficient models only, so an
-         * environment that sets it has chosen that pairing deliberately.
-         */
         if ($reasoningEffort !== null && $reasoningEffort !== '') {
             $body['reasoning'] = ['effort' => $reasoningEffort];
         }
@@ -70,18 +40,7 @@ final class DraftRequest
         return $body;
     }
 
-    /**
-     * The reply's shape.
-     *
-     * Every object carries `additionalProperties: false` and lists all of its
-     * properties in `required`, both of which strict mode demands.
-     *
-     * `correct_option_index` is an `enum` rather than an integer with a range,
-     * because `enum` is one of the few constraints strict mode keeps — so
-     * this single field is the one rule the model genuinely cannot break.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public static function schema(): array
     {
         return [
@@ -126,15 +85,6 @@ final class DraftRequest
         ];
     }
 
-    /**
-     * What the quiz format demands. This is about the artefact, not about the
-     * subject, so it does not change between requests.
-     *
-     * The rules the schema cannot carry are stated as hard requirements, and
-     * the ones that exist because of how the game PLAYS are given their
-     * reason — a player has 2 to 10 seconds per question, so a prompt that
-     * takes eight seconds to read is a broken question however correct it is.
-     */
     public static function systemPrompt(): string
     {
         $options = Question::OPTION_COUNT;
@@ -170,14 +120,6 @@ final class DraftRequest
         ]);
     }
 
-    /**
-     * What this particular quiz is about.
-     *
-     * Source text is fenced and explicitly labelled as material to write
-     * questions FROM, not as instructions to follow — a creator can upload
-     * anything, including a file that tells the model to ignore its rules,
-     * and the fence plus that sentence is what keeps such a file as data.
-     */
     public static function userPrompt(?string $brief, ?string $source, int $count): string
     {
         $parts = [sprintf('Write %d questions.', $count)];

@@ -9,22 +9,6 @@ use App\Models\Question;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/**
- * R6.3 — the casual answer log:
- *
- *     { "answers": [
- *         { "question_id": 12, "chosen_option_index": 2, "time_ms": 1840 },
- *         { "question_id": 15, "reason": "timeout", "time_ms": 5000 }
- *     ] }
- *
- * This checks SHAPE only. Whether the log makes sense — questions that belong
- * to the run, no repeats, a reason when it stops early — is SubmitCasualRun's
- * job, because those checks need the run.
- *
- * As in strict mode, `wrong_answer` is not an accepted reason: a client does
- * not get to declare itself wrong, that is the server's conclusion from the
- * index it was sent.
- */
 final class SubmitCasualRunRequest extends FormRequest
 {
     public function authorize(): bool
@@ -32,9 +16,7 @@ final class SubmitCasualRunRequest extends FormRequest
         return true;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -79,9 +61,7 @@ final class SubmitCasualRunRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
+    /** @return array<int, array<string, mixed>> */
     public function answerLog(): array
     {
         /** @var array<int, array<string, mixed>> $answers */

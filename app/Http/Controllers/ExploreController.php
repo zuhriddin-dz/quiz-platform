@@ -11,12 +11,6 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/**
- * GET / — Explore. R7.1, R7.2.
- *
- * The home page for everyone: guests included (R7.8), with no sign-in prompt
- * in the way.
- */
 final class ExploreController
 {
     public function index(Request $request, ExploreQuizzes $exploreQuizzes): Response
@@ -32,8 +26,6 @@ final class ExploreController
         $quizzes = $exploreQuizzes->paginate($search, $sort);
 
         return Inertia::render('Explore', [
-            // The filters go back out so the controls stay in sync with the
-            // URL, which is what makes an Explore link shareable.
             'filters' => [
                 'q' => $search,
                 'sort' => $sort,

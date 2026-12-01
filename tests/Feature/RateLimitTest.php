@@ -7,13 +7,6 @@ use App\Models\User;
 use App\Support\GuestToken;
 use Illuminate\Support\Facades\RateLimiter;
 
-/**
- * Phase 10 gate — R10.1 / §11.
- *
- * The limiter is cache-backed and `phpunit.xml` pins CACHE_STORE to `array`,
- * so each test starts with an empty bucket. The explicit clear below guards
- * against ordering surprises anyway.
- */
 beforeEach(function (): void {
     RateLimiter::clear('run:user:1');
     config(['quiz.rate_limits.start_run_per_minute' => 3]);
@@ -73,9 +66,6 @@ it('throttles a guest by token and IP together', function () {
 });
 
 it('does not throttle a different guest token on the same IP', function () {
-    // The token alone is clearable, so it is combined with the IP rather than
-    // replaced by it — but two real guests behind one address must not block
-    // each other.
     $quiz = limitedQuiz();
 
     foreach (range(1, 3) as $ignored) {
@@ -89,8 +79,6 @@ it('does not throttle a different guest token on the same IP', function () {
 });
 
 it('counts runs across quizzes toward the same limit', function () {
-    // The limit is on the player, not the quiz: otherwise the cap is
-    // multiplied by however many quizzes exist.
     $player = User::factory()->create();
 
     foreach (range(1, 3) as $ignored) {

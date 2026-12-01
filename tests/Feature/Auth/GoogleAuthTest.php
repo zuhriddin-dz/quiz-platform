@@ -6,20 +6,12 @@ use App\Models\User;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
 
-/**
- * Phase 1 gate — R1.1, R1.3, R1.4.
- *
- * Socialite is faked at the facade, so no request ever leaves the process.
- */
 function fakeGoogleUser(array $attributes = []): GoogleUser
 {
     $googleUser = new GoogleUser;
 
     $googleUser->map([
         'id' => $attributes['id'] ?? '1098765432109876543210',
-        // array_key_exists, not ??: a test passing `name => null` is asserting
-        // that Google sent no name, and ?? would quietly restore the default —
-        // which made the fallback test pass its own default back in.
         'name' => array_key_exists('name', $attributes) ? $attributes['name'] : 'Amina Yusuf',
         'email' => $attributes['email'] ?? 'amina@example.com',
         'avatar' => $attributes['avatar'] ?? 'https://lh3.googleusercontent.com/a/first',

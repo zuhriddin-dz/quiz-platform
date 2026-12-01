@@ -8,9 +8,6 @@ use App\Models\QuizRun;
 use App\Models\QuizUserStat;
 use App\Models\User;
 
-/**
- * Phase 7 gate — R7.3, R7.4, R7.5, plus R4.4's unavailable state.
- */
 function quizPageProps(Quiz $quiz, ?User $as = null): array
 {
     $request = $as === null ? test() : test()->actingAs($as);
@@ -105,8 +102,6 @@ it('excludes the creator’s own runs from public stats', function () {
 
     $stats = quizPageProps($quiz->fresh())['stats'];
 
-    // Only the ten non-creator runs count. If the creator's perfect runs
-    // leaked in, the average would be 70 rather than 40.
     expect($stats['runs_count'])->toBe(10)
         ->and($stats['average_score'])->toBe(40.0)
         ->and($stats['average_score_fraction'])->toBe(0.40);

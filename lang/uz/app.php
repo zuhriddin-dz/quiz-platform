@@ -2,22 +2,6 @@
 
 declare(strict_types=1);
 
-/*
-|--------------------------------------------------------------------------
-| R14.1 — interfeys o'zbek tilida (lotin yozuvi)
-|--------------------------------------------------------------------------
-|
-| Kalitlar lang/en/app.php bilan bir xil. Yo'q kalit ingliz tilidan olinadi,
-| bo'sh qolmaydi.
-|
-| Ko'plik haqida: o'zbek tilida ot son bilan kelganda ko'plik qo'shimchasini
-| olmaydi — "5 ta savol", "5 ta savollar" emas. Shu sababli ko'plik
-| variantlari ikkala holatda ham bir xil yozilgan.
-|
-| Bu tarjimalarni ona tili egasi ko'rib chiqsa yaxshi bo'ladi.
-|
-*/
-
 return [
 
     'nav' => [
@@ -257,6 +241,16 @@ return [
     ],
 
     'ai' => [
+        'drop' => [
+            'shape' => 'tuzilishi noto\'g\'ri',
+            'empty_prompt' => 'savol matni bo\'sh',
+            'long_prompt' => 'savol :max belgidan uzun',
+            'option_count' => 'variantlar soni noto\'g\'ri',
+            'empty_option' => 'variant bo\'sh',
+            'long_option' => 'variant :max belgidan uzun',
+            'duplicate_options' => 'variantlar takrorlangan',
+            'bad_index' => 'to\'g\'ri javob belgilanmagan',
+        ],
         'not_configured' => 'Bu serverda sun\'iy intellekt generatsiyasi sozlanmagan.',
         'no_input' => 'Qanday viktorina kerakligini yozing yoki fayl ilova qiling.',
         'unreadable_file' => ':extension faylni matn sifatida o\'qib bo\'lmadi. .txt yoki .md fayl bilan urinib ko\'ring yoki matnni tavsifga joylashtiring.',
@@ -273,6 +267,19 @@ return [
         'unreadable_response' => 'Sun\'iy intellekt ilova o\'qiy olmaydigan javob qaytardi. Qayta urinib ko\'ring.',
         'no_questions' => 'Sun\'iy intellekt hech qanday savol qaytarmadi. Aniqroq tavsif bilan qayta urinib ko\'ring.',
         'all_dropped' => 'Sun\'iy intellekt yozgan yagona savol viktorina qoidalariga to\'g\'ri kelmadi. Qayta urinib ko\'ring yoki mavzu haqida ko\'proq ma\'lumot bering.|Sun\'iy intellekt yozgan :count ta savolning hammasi viktorina qoidalariga to\'g\'ri kelmadi. Qayta urinib ko\'ring yoki mavzu haqida ko\'proq ma\'lumot bering.',
+    ],
+
+    'flash' => [
+        'google_failed' => 'Google orqali kirish tugallanmadi. Qayta urinib ko\'ring.',
+        'draft_created' => 'Qoralama yaratildi.',
+        'draft_saved' => 'Qoralama saqlandi.',
+        'published_listed' => 'E\'lon qilindi va katalogda ko\'rinadi.',
+        'published_unlisted' => 'E\'lon qilindi. Havolasini ulashing.',
+        'unpublished' => 'E\'londan olindi. Statistikangiz joyida.',
+        'duplicated' => 'Qoralama sifatida nusxalandi. Nusxada o\'yin, ovoz va statistika yo\'q.',
+        'draft_deleted' => 'Qoralama o\'chirildi.',
+        'drafted' => ':count ta savol tuzildi. E\'lon qilishdan oldin tekshirib chiqing.|:count ta savol tuzildi. E\'lon qilishdan oldin tekshirib chiqing.',
+        'dropped' => ':count ta savol olib tashlandi (:reasons). Tahrirlagichda o\'rniga yangisini qo\'shing.|:count ta savol olib tashlandi (:reasons). Tahrirlagichda o\'rniga yangisini qo\'shing.',
     ],
 
     'errors' => [

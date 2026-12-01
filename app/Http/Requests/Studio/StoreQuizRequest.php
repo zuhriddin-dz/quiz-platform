@@ -7,10 +7,6 @@ namespace App\Http\Requests\Studio;
 use App\Models\Quiz;
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Creating a new draft. Quiz fields only — a new draft starts with no
- * questions, which is the point of R3.4.
- */
 final class StoreQuizRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,31 +14,17 @@ final class StoreQuizRequest extends FormRequest
         return $this->user()->can('create', Quiz::class);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
-            /*
-             * R3.4 says drafts validate "length limits only". Read literally
-             * that would allow a draft with no mode and no timer — but both
-             * columns are NOT NULL, and R3.2 lists them as draft fields. So
-             * the quiz's own four fields are validated here with their limits
-             * and ranges; it is the QUESTIONS that may be incomplete.
-             *
-             * `title` is required because this is the only place it is ever
-             * checked: publish validation (R4.1) does not re-check it.
-             */
             'title' => ['required', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:500'],
             'seconds_per_question' => ['required', 'integer', 'min:2', 'max:10'],
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     public function messages(): array
     {
         return [

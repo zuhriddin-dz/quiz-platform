@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One answered question. Append-only: an event, never edited.
- *
  * @property int $id
  * @property string $quiz_run_id
  * @property int $question_id

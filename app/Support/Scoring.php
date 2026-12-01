@@ -5,37 +5,16 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * R12.2 — what one answer is worth.
+ * What one answer is worth: a floor for being right, the rest for being fast.
  *
- * The whole rule, in one place, because three callers have to agree on it
- * exactly: `AnswerQuestion` scores a strict answer from the server's clock,
- * `SubmitCasualRun` re-scores a casual log on submit, and the browser shows
- * the player a number the moment they answer. If the browser's arithmetic and
- * the server's disagree by one point, the player watches their score change
- * under them.
+ *     points = round(MAX * (BASE + (1 - BASE) * remaining))
  *
- *     points = round(MAX × (BASE + (1 − BASE) × remaining))
- *
- * On a 6-second timer with MAX 20 and BASE 0.70:
- *
- *     instantly      20
- *     after 1s       19
- *     after 3s       17
- *     at the buzzer  14
- *     wrong/late/    0
- *     tab left
- *
- * Why the floor is 0.70 and not 0: a correct answer with a split second left
- * would otherwise be worth the same as a wrong one, which tells a player their
- * knowledge counted for nothing. The floor pays for knowing it; the remaining
- * 30% pays for knowing it fast. Speed is the tiebreaker between players who
- * both know the material, not the thing being measured.
+ * resources/js/lib/scoring.ts runs the same arithmetic to show a live score;
+ * this class is what the stored score is computed from.
  */
 final class Scoring
 {
     /**
-     * Points for one answer.
-     *
      * @param  bool  $correct  false for a wrong answer, a timeout or a lost tab
      * @param  float  $elapsedSeconds  time from the question being issued to the answer arriving
      * @param  int  $limitSeconds  the quiz's seconds_per_question
@@ -49,15 +28,6 @@ final class Scoring
         return (int) round(self::max() * (self::base() + (1.0 - self::base()) * self::remaining($elapsedSeconds, $limitSeconds)));
     }
 
-    /**
-     * The fraction of the timer still unspent, clamped to 0..1.
-     *
-     * Clamping at both ends is load-bearing, not defensive tidiness. A client
-     * can report an elapsed time longer than the limit — a tab that stalled,
-     * a slow device — which would otherwise produce a negative term and score
-     * below the floor; and it can report a negative one, which would score
-     * above the maximum.
-     */
     public static function remaining(float $elapsedSeconds, int $limitSeconds): float
     {
         if ($limitSeconds <= 0) {

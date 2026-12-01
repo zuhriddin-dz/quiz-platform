@@ -11,19 +11,10 @@ use App\Models\User;
 use App\Support\GuestToken;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<QuizRun>
- */
+/** @extends Factory<QuizRun> */
 class QuizRunFactory extends Factory
 {
-    /**
-     * A signed-in player's in-progress run.
-     *
-     * Note the model guard: exactly one of user_id / guest_token (R2.3). The
-     * `forGuest()` state nulls the user, it does not merely add a token.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
@@ -58,16 +49,7 @@ class QuizRunFactory extends Factory
         ]);
     }
 
-    /**
-     * The question order as stored at start. Pass the ids in play order.
-     *
-     * It took a second `$optionOrders` argument until R13.1: the server used
-     * to store a per-run option permutation for strict mode. The browser now
-     * shuffles its own copy and maps back when it submits, so the server
-     * never learns the display order at all.
-     *
-     * @param  array<int, int>  $questionIds
-     */
+    /** @param  array<int, int>  $questionIds */
     public function withOrder(array $questionIds): static
     {
         return $this->state(fn (): array => [
@@ -75,15 +57,6 @@ class QuizRunFactory extends Factory
         ]);
     }
 
-    /**
-     * A finished run (R12.1). `passed()` and `failed()` are gone with sudden
-     * death; a run that ran to the end is completed, and how well it went is
-     * its score.
-     *
-     * Defaults describe a middling run rather than a perfect one, so a test
-     * that forgets to say what it wants does not accidentally assert against
-     * a maximum.
-     */
     public function completed(int $score = 70, int $maxScore = 100, ?int $correctCount = null): static
     {
         return $this->state(fn (): array => [

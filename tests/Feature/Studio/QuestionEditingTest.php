@@ -7,12 +7,6 @@ use App\Models\Quiz;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
 
-/**
- * Phase 3 gate — R3.3 and R3.4 (the incomplete-draft half).
- *
- * The editor PUTs the whole question list, so these all go through
- * studio.quizzes.update.
- */
 function saveDraft(User $user, Quiz $quiz, array $questions): TestResponse
 {
     return test()->actingAs($user)->put(route('studio.quizzes.update', $quiz), [

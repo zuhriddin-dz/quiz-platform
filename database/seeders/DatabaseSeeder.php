@@ -12,16 +12,6 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
-/**
- * R2.6 — dev data only.
- *
- * Two hard rules:
- *   1. It refuses to run in `production` or `testing`. Tests build exactly the
- *      rows they need through factories; a seeder running underneath them
- *      makes failures impossible to read.
- *   2. It only ever INSERTS. Nothing here truncates, migrates or deletes, so
- *      running it twice adds more data rather than destroying what is there.
- */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -31,8 +21,6 @@ class DatabaseSeeder extends Seeder
         }
 
         if (app()->environment('testing')) {
-            // Not an exception: `php artisan test` may boot seeders by
-            // configuration, and failing the whole suite would be rude.
             $this->command?->warn('DatabaseSeeder skipped: tests build their own data.');
 
             return;
@@ -41,14 +29,11 @@ class DatabaseSeeder extends Seeder
         $creators = User::factory()->count(3)->create();
         $players = User::factory()->count(5)->create();
 
-        // A spread of states, so Explore, the Studio and My plays all have
-        // something to show on a fresh database.
         foreach ($creators as $creator) {
             // Published and listed: the Explore case.
             $listed = Quiz::factory()
                 ->for($creator)
                 ->published()
-                ->strict()
                 ->withQuestions(6)
                 ->withStats(runs: 24, averageFraction: 0.29)
                 ->withUpvotes(random_int(0, 40))
@@ -58,7 +43,6 @@ class DatabaseSeeder extends Seeder
             Quiz::factory()
                 ->for($creator)
                 ->published()
-                ->casual()
                 ->unlisted()
                 ->withQuestions(5)
                 ->create();
@@ -83,18 +67,11 @@ class DatabaseSeeder extends Seeder
         $this->command?->info('Seeded 3 creators, 5 players and 12 quizzes.');
     }
 
-    /**
-     * Enough finished runs and stats rows that the 10-run floor on public
-     * stats (R7.4) is cleared for at least one quiz.
-     */
     private function addPlayHistory(Quiz $quiz, iterable $players): void
     {
         $maxScore = $quiz->questions()->count() * 20;
 
         foreach ($players as $player) {
-            // R12.1 — everyone finishes; what varies is the score. A spread
-            // rather than a coin flip, so the seeded analytics have a
-            // distribution to show rather than two clusters.
             $score = random_int(0, $maxScore);
 
             QuizRun::factory()

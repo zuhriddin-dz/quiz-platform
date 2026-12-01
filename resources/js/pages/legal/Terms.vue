@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * Terms of service. Google's OAuth consent screen asks for a public URL.
- *
- * Deliberately short and specific. The rules that matter here are the ones the
- * product actually enforces — published quizzes are permanently immutable, and
- * AI drafts are the creator's responsibility — rather than imported boilerplate
- * about jurisdictions and arbitration that nobody here would act on.
- */
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head } from '@inertiajs/vue3';
 

@@ -5,9 +5,6 @@ declare(strict_types=1);
 use App\Models\Quiz;
 use App\Models\User;
 
-/**
- * Phase 7 gate — R7.1, R7.2, R7.8.
- */
 function exploreCards(array $query = []): array
 {
     return test()->get(route('home', $query))
@@ -143,8 +140,6 @@ it('searches the description', function () {
 });
 
 it('searches case-insensitively on both drivers', function () {
-    // The query uses lower(...) like ?, not ILIKE, because the suite runs on
-    // SQLite and production is Postgres.
     Quiz::factory()->published()->withQuestions(5)->create(['title' => 'UPPERCASE Title']);
 
     expect(exploreCards(['q' => 'uppercase']))->toHaveCount(1)

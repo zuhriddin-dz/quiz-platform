@@ -8,12 +8,6 @@ use App\Models\QuizRun;
 use App\Models\QuizUserStat;
 use App\Models\User;
 
-/**
- * Phase 5 gate — R5.11, and the creator-exclusion half of R7.4.
- *
- * These drive FinishRun directly: the HTTP path is covered by StrictRunTest,
- * and the bookkeeping is easier to pin down without playing five questions.
- */
 function finishedRun(Quiz $quiz, ?User $player, int $score, int $maxScore = 100): QuizRun
 {
     $run = $player === null
@@ -63,8 +57,6 @@ it('excludes the creator’s own run from the counters', function () {
 });
 
 it('still records the creator’s own run and their stats row', function () {
-    // Excluded from PUBLIC counters, not erased: the creator still sees their
-    // own attempts and best result.
     $creator = User::factory()->create();
     $quiz = Quiz::factory()->for($creator)->published()->create();
 
@@ -103,8 +95,6 @@ it('upserts one stats row per player per quiz', function () {
     $stat = QuizUserStat::sole();
 
     expect($stat->attempts)->toBe(3)
-        // A running maximum, not the latest.
-        // A running maximum: the last run scored 20 and must not lower it.
         ->and($stat->best_score)->toBe(80)
         ->and($stat->max_score)->toBe(100);
 });
@@ -120,8 +110,6 @@ it('moves last_played_at forward on every attempt', function () {
 
     finishedRun($quiz, $player, score: 100);
 
-    // It orders My plays, so it has to move even when nothing about the
-    // score changed.
     expect(QuizUserStat::sole()->last_played_at->timestamp)->toBeGreaterThan($firstPlay->timestamp)
         ->and(QuizUserStat::sole()->attempts)->toBe(2);
 });

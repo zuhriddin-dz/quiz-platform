@@ -6,25 +6,10 @@ namespace App\Support;
 
 use App\Models\Quiz;
 
-/**
- * R7.2 — the quiz card, in one place.
- *
- * Explore uses it, and Phase 8's suggestions will use the same shape, so the
- * two lists cannot drift into showing different things about the same quiz.
- *
- * Note what it does NOT include: no pass rate, no difficulty label, no
- * average score. The spec's card is deliberately plain — counts and badges
- * only — and §7 says outright there is no difficulty label anywhere.
- *
- * The creator's name and avatar are public (R1.4); the email never appears.
- * `questions_count` comes from `withCount` or an eager-loaded relation, so
- * callers must provide one or the other.
- */
+/** The one shape a quiz card has, wherever it is listed. */
 final class QuizCardPayload
 {
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public static function from(Quiz $quiz): array
     {
         return [

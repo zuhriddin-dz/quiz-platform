@@ -10,9 +10,6 @@ use App\Models\User;
 use App\Support\AnswerHash;
 use App\Support\GuestToken;
 
-/**
- * Phase 6 gate — R6.1, R6.3, R6.4, R6.5.
- */
 function casualQuiz(int $questions = 5, int $timer = 5): Quiz
 {
     return Quiz::factory()
@@ -99,8 +96,6 @@ it('stores no option permutation for a casual run', function () {
 
     $run = QuizRun::sole();
 
-    // The server stores the salt and nothing about display order: the
-    // browser shuffles its own copy and maps back when it submits.
     expect($run->salt)->not->toBeNull();
 });
 
@@ -143,8 +138,6 @@ it('rejects a tampered log that claims a wrong option was right', function () {
         ->postJson(route('runs.submit', $run), ['answers' => $log])
         ->assertOk()
         ->assertJsonPath('verdict', 'finished')
-        // R6.4 — the server re-checks, so the lie scores nothing. R12.1 — and
-        // the other four answers still count, where they used to be discarded.
         ->assertJsonPath('correct_count', 4);
 
     expect($run->fresh()->status)->toBe(RunStatus::Completed)
@@ -192,8 +185,6 @@ it('trusts a reported timeout', function () {
         ->assertJsonPath('verdict', 'finished')
         ->assertJsonPath('correct_count', 4);
 
-    // The timeout is recorded against ITS question and scores nothing; the
-    // reason lives on the answer row, never on the run (R12.1).
     $timedOut = $run->fresh()->answers()->where('question_id', $quiz->questions[1]->id)->sole();
 
     expect($timedOut->failure_reason)->toBe(FailureReason::Timeout)
@@ -388,12 +379,6 @@ it('runs the end-of-run bookkeeping on submit', function () {
     $this->actingAs($player)
         ->postJson(route('runs.submit', QuizRun::sole()), ['answers' => honestLog($quiz)])
         ->assertJsonPath('attempt', 1)
-        /*
-         * 95, not 100. `honestLog` reports 1200ms on a 5-second timer, so each
-         * correct answer scores round(20 * (0.7 + 0.3 * 0.76)) = 19 rather
-         * than the full 20. That IS the speed bonus working — a run with the
-         * same answers submitted faster scores higher.
-         */
         ->assertJsonPath('best_score', 95)
         ->assertJsonPath('is_best', true);
 

@@ -11,19 +11,7 @@ use App\Models\RunAnswer;
 use App\Models\User;
 use App\Queries\QuizAnalytics;
 
-/**
- * Phase 9 gate — R9.1 to R9.5.
- *
- * The fixtures are hand-built rather than played through HTTP: the point is
- * whether the aggregates are right, and five questions of sudden death per
- * run would bury that in setup.
- */
-
-/**
- * Finish a run with an explicit answer log.
- *
- * @param  array<int, array{question: Question, correct: bool, chosen?: int|null, reason?: FailureReason, time_ms?: int}>  $answers
- */
+/** @param  array<int, array{question: Question, correct: bool, chosen?: int|null, reason?: FailureReason, time_ms?: int}>  $answers */
 function analyticsRun(
     Quiz $quiz,
     ?User $player,
@@ -42,9 +30,6 @@ function analyticsRun(
             'is_correct' => $answer['correct'],
             'failure_reason' => $answer['reason'] ?? null,
             'time_ms' => $answer['time_ms'] ?? 1_000,
-            // Full marks for a correct answer, nothing otherwise. Fixed rather
-            // than time-scaled so the arithmetic in these assertions stays
-            // readable — the decay itself is tested in StrictTimingTest.
             'points' => $answer['correct'] ? 20 : 0,
         ]);
     }
@@ -158,8 +143,6 @@ it('reports the correct rate per question', function () {
     $quiz = Quiz::factory()->published()->withQuestions(2)->create();
     [$first, $second] = $quiz->questions->all();
 
-    // Four players reach question 1; three get it right. Three reach
-    // question 2; one gets it right.
     foreach (range(1, 3) as $ignored) {
         analyticsRun($quiz, User::factory()->create(), [
             ['question' => $first, 'correct' => true],
@@ -404,12 +387,6 @@ it('labels every quiz self-reported', function () {
         ->get(route('studio.quizzes.stats', $quiz))
         ->viewData('page')['props'];
 
-    /*
-     * R9.4 + R13.1 — unconditionally true. This used to contrast a casual
-     * quiz against a strict one; the one remaining engine times answers in
-     * the browser, so there is no longer a quiz whose results are not
-     * self-reported.
-     */
     expect($props['quiz']['is_self_reported'])->toBeTrue();
 });
 

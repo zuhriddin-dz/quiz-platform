@@ -12,10 +12,6 @@ use App\Models\QuizVote;
 use App\Models\User;
 use App\Support\GuestToken;
 
-/**
- * Phase 4 gate — R4.4, R4.5, R4.6.
- */
-
 // -------------------------------------------------------------- R4.4 unpublish
 
 it('unpublishes a published quiz', function () {

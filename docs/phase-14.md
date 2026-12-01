@@ -183,8 +183,12 @@ passed the literal word `file` as the extension. It is two keys now.
   Wayfinder plugin shells out to `php artisan`.
 - `docs/design/php_check.py` and `pint_approx.py` — clean.
 
-## Still not verified
+## Verified by
 
-No PHP ran on the machine this was written on, so `php artisan test` has not
-run — including `tests/Feature/LocaleTest.php`, which this phase added. That is
-the real gate.
+`tests/Feature/LocaleTest.php` in CI: the resolution order, the primary-subtag
+match, the cookie winning over `Accept-Language`, the switcher's allowlist, and
+key parity across all three files.
+
+The test named "reads the locale cookie unencrypted" is the important one. It
+fails if the cookie is ever taken out of the `encryptCookies` exception list,
+which is the change that would quietly serve English to everybody.

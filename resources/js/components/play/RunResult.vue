@@ -1,26 +1,9 @@
 <script setup lang="ts">
-/**
- * R5.10 + R12.4 — the end of a run.
- *
- * There is one result screen now, not two. Sudden death had a pass screen and
- * a fail screen because the outcome was binary; a run now ends with a score,
- * and the only thing that varies is how well it went.
- *
- * The correct answers are still NEVER shown. The quiz is replayable and the
- * shuffle is the only thing protecting it, so telling a player what they
- * missed would hand them the next run.
- *
- * "Attempt #N · Best X" appears only for signed-in players: a guest has no
- * stats row, so the server sends nulls.
- *
- * The confetti is a ~30-line canvas, deliberately not a dependency: one more
- * package for one moment of celebration is not worth the install.
- */
 import { useI18n } from '@/composables/useI18n';
-import type { CasualVerdict, FinishedVerdict } from '@/types/play';
+import type { CasualVerdict } from '@/types/play';
 import { computed, onMounted, ref } from 'vue';
 
-const props = defineProps<{ result: FinishedVerdict | CasualVerdict }>();
+const props = defineProps<{ result: CasualVerdict }>();
 
 defineEmits<{ (event: 'retry'): void; (event: 'exit'): void }>();
 
@@ -30,11 +13,6 @@ const canvas = ref<HTMLCanvasElement | null>(null);
 
 const percent = computed(() => (props.result.max_score === 0 ? 0 : Math.round((props.result.score / props.result.max_score) * 100)));
 
-/**
- * What the headline says. Bands rather than a single message, because "78 out
- * of 100" means nothing to someone who has not played before — and because a
- * perfect run deserves to be named now that "passed" is gone.
- */
 const headline = computed<string>(() => {
     if (props.result.correct_count === props.result.question_count) return t('result.perfect');
     if (percent.value >= 80) return t('result.strong');
@@ -114,8 +92,6 @@ onMounted(() => {
         <div class="relative space-y-3 py-8">
             <p class="label-eyebrow" :class="isPerfect ? 'text-success-text' : ''">{{ headline }}</p>
 
-            <!-- The score is the result. Tabular figures so it does not shift
-                 as the number lands. -->
             <p class="font-display text-4xl tabular-nums">
                 {{ result.score }}<span class="text-text-muted text-2xl"> / {{ result.max_score }}</span>
             </p>
@@ -124,9 +100,6 @@ onMounted(() => {
                 {{ t('result.of_right', { correct: result.correct_count, total: result.question_count }) }} · {{ percent }}%
             </p>
 
-            <!-- R12.2 made this worth saying: two players with the same number
-                 of right answers can finish on different scores, and a player
-                 who does not know why would read it as a bug. -->
             <p v-if="result.correct_count > 0 && !isPerfect" class="text-text-muted text-xs">{{ t('result.faster_hint') }}</p>
 
             <!-- Signed-in players only; guests get nulls from the server. -->

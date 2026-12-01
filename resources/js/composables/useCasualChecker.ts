@@ -1,19 +1,5 @@
 import type { CasualQuestion, ShuffledQuestion } from '@/types/play';
 
-/**
- * R6.2 — precompute everything on load, so checking an answer is instant and
- * there is no "checking…" state at all.
- *
- * For each question it hashes all four options once, compares each against the
- * question's `answer_hash`, and stores the result as a plain boolean per
- * display position. By the time the player can click, the answer is already a
- * lookup — no await, no network, no spinner.
- *
- * SubtleCrypto needs a secure context. `https://` and `http://localhost` both
- * qualify, so dev and production are fine; an app served over plain http on a
- * LAN address would not be.
- */
-
 const encoder = new TextEncoder();
 
 async function sha256Hex(value: string): Promise<string> {
@@ -36,11 +22,8 @@ function shuffledIndexes(length: number): number[] {
     return indexes;
 }
 
+/** Shuffles a run and resolves answers against their hashes, with no round trip. */
 export function useCasualChecker() {
-    /**
-     * Shuffle the questions and each question's options, and resolve which
-     * display position is correct — all before the first question shows.
-     */
     const prepare = async (questions: CasualQuestion[], salt: string): Promise<ShuffledQuestion[]> => {
         const questionOrder = shuffledIndexes(questions.length);
 
@@ -51,8 +34,6 @@ export function useCasualChecker() {
 
                 const options = optionOrder.map((original) => question.options[original]);
 
-                // The hash is built exactly as the server builds it; see
-                // app/Support/AnswerHash.php, which owns the format.
                 const hashes = await Promise.all(options.map((text) => sha256Hex(`${salt}:${question.id}:${text}`)));
 
                 return {

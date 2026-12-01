@@ -1,26 +1,5 @@
 import { ref } from 'vue';
 
-/**
- * Copy a quiz's public link to the clipboard, with a confirmation the caller
- * can render.
- *
- * Three things this handles that `navigator.clipboard.writeText` alone does
- * not:
- *
- *  1. **It can be absent.** The Clipboard API requires a secure context, so it
- *     is undefined over plain http — which includes a LAN address like
- *     `http://192.168.1.5:8000`, the exact setup someone uses to test on their
- *     phone. The fallback is the old `execCommand` path, deprecated but still
- *     implemented everywhere.
- *
- *  2. **It can reject.** Permission can be refused, or the document can not be
- *     focused. A silent failure here is worse than most: the creator walks away
- *     believing they have a link on their clipboard and pastes something else.
- *
- *  3. **The confirmation has to clear itself**, and the timer has to be
- *     cancelled if it is pressed again, or two overlapping timeouts fight over
- *     the same flag.
- */
 export function useCopyLink(resetAfterMs = 2000) {
     /** The ULID of the quiz just copied, or null. */
     const copied = ref<string | null>(null);
@@ -55,8 +34,6 @@ export function useCopyLink(resetAfterMs = 2000) {
                 return;
             }
 
-            // Insecure context: no Clipboard API. A hidden-but-rendered
-            // textarea is the only thing `execCommand` can select from.
             const field = document.createElement('textarea');
             field.value = url;
             field.setAttribute('readonly', '');

@@ -1,80 +1,9 @@
 @import 'tailwindcss';
 
-/* ============================================================================
-   Design foundation — rebuilt 2026-11-29
-   ============================================================================
-
-   Two moods, one set of roles.
-
-   BROWSING is warm paper. Off-white, ink text, generous air. It is a reading
-   surface: the catalogue, the Studio, My plays.
-
-   PLAYING is a cold near-black. The question and the four options are the only
-   lit things on screen. A run is 2–10 seconds per question under sudden death,
-   so the screen should feel like a different place from the catalogue — that
-   contrast is the thing people remember about the product.
-
-   Components never name a colour. They name a ROLE (`bg-surface`,
-   `text-muted`), and wrapping anything in `.night` repoints those roles to the
-   dark primitives. That is why OptionGrid and Countdown render correctly on the
-   play surface without knowing the surface is dark.
-
-   ---------------------------------------------------------------------------
-   What changed from the previous foundation, and why
-   ---------------------------------------------------------------------------
-
-   1. THE ACCENT MOVED OFF AMBER. One amber hue used to carry the brand, the
-      primary action AND the draining countdown. Three jobs for one colour, and
-      it cost us twice: the old file states there is "deliberately NO warning
-      ramp" because amber was already spent, and the timer — the single most
-      urgent thing on screen — rendered in exactly the colour of a button.
-      The accent is now indigo, which is cold against the warm paper instead of
-      blending into it, and the warm end of the spectrum is free for what it is
-      actually good at.
-
-   2. THE TIMER HAS ITS OWN RAMP. green → amber → red as it drains. Meaningful
-      colour, not decoration, and it can never be mistaken for an action.
-
-   3. THERE IS A WARNING ROLE. "Not ready to publish" is the thing a creator
-      most needs to notice, and it used to be the quietest pill on the page.
-
-   4. `text-faint` IS GONE. It measured 4.21:1 on the page background — a real
-      failure in about forty places. There is no room for a third readable grey
-      above 4.5:1 on a light background, so quiet text now earns its quietness
-      from size and weight, which costs no contrast at all.
-
-   5. `.font-display` HAS A REAL JOB. It used to be `font-sans` plus weight 600
-      — a no-op class pretending to be a display face, in fourteen components.
-      It is now Space Grotesk, and it is never used below 22px, which is the
-      rule the earlier serif attempt broke.
-
-   Every pair below was MEASURED against the background it actually renders on,
-   in both moods: 76 pairs, all clearing WCAG 2 AA. Ramps were generated in
-   OKLCH with constant hue and checked for even lightness stepping. Neither was
-   done by eye.
-   ========================================================================= */
-
 @theme {
-    /* ---- Families ---------------------------------------------------------
-       Two, paired for contrast rather than similarity. Inter is a UI face with
-       a tall x-height that holds up at 13–14px; Space Grotesk is a grotesque
-       with enough character to carry the identity at display sizes.
-
-       Every weight named here is loaded in app.blade.php. A weight the family
-       does not ship gets synthesised by the browser, which distorts the face.  */
-
     --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 
     --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
-
-    /* ---- Type scale -------------------------------------------------------
-       Unitless line-heights, so they scale with the font size. Tracking in
-       `em`, so it scales too. Body starts at 1rem — the browser default and the
-       floor for long-form text; the old scale started at 15px for no stated
-       reason.
-
-       2xs is 12px and is the floor: below that, uppercase labels stop being
-       readable. The old scale went to 11px.                                   */
 
     --text-2xs: 0.75rem;
     --text-2xs--line-height: 1.3333;
@@ -115,12 +44,6 @@
     --text-5xl--line-height: 1;
     --text-5xl--letter-spacing: -0.024em;
 
-    /* ---- Primitives: warm neutral ----------------------------------------
-       Generated in OKLCH at hue 70, chroma held as a flat trace rather than a
-       mid-ramp peak — a neutral that peaks stops being a neutral. Lightness
-       steps 0.030–0.060 apart at the light end and 0.075–0.100 mid-ramp,
-       because light backgrounds need the finer distinctions.                  */
-
     --color-neutral-50: #fcfaf7;
     --color-neutral-100: #f3efec;
     --color-neutral-200: #e6e2dd;
@@ -133,12 +56,6 @@
     --color-neutral-900: #3a3631;
     --color-neutral-950: #211d19;
 
-    /* ---- Primitives: cold shade (the play surface) ------------------------
-       Not the warm ramp reversed, which gives brown. A cold dark reads as a
-       screen rather than as unlit paper, and the gap between the two moods is
-       the point. `600` sits at L 0.591 because that is the darkest cold grey
-       that still clears 3:1 against the card surface — solved, not picked.     */
-
     --color-shade-100: #eff0f4;
     --color-shade-400: #a6a7b1;
     --color-shade-600: #7b7c88;
@@ -146,11 +63,6 @@
     --color-shade-800: #24252e;
     --color-shade-900: #181920;
     --color-shade-950: #0d0e13;
-
-    /* ---- Primitives: accent ----------------------------------------------
-       Indigo. Brand, primary action, focus ring. `600` is the solid-fill step,
-       so a filled button renders the actual brand colour: white on it measures
-       4.66:1, which is why the fill is 600 and not 500.                        */
 
     --color-indigo-50: #f9faff;
     --color-indigo-100: #ecf0fe;
@@ -163,15 +75,6 @@
     --color-indigo-800: #3235aa;
     --color-indigo-900: #24287d;
     --color-indigo-950: #131649;
-
-    /* ---- Primitives: status ----------------------------------------------
-       Only the steps a role consumes. Chroma is each hue's own proportion, not
-       a number copied across: amber peaks far lower than red in sRGB, and
-       copying red's chroma onto it is what makes a warning look weak beside a
-       danger.
-
-       Hues are 25 (red), 75 (amber), 152 (green) — each more than 15 degrees
-       from the 274 accent and from each other, so no two can be confused.      */
 
     --color-amber-50: #fff9f2;
     --color-amber-400: #cdab7b;
@@ -193,28 +96,14 @@
     --color-red-700: #b11b24;
     --color-red-950: #3e0406;
 
-    /* ---- Shape ------------------------------------------------------------
-       Four radii, each with a job: controls, cards, panels, pills. The old
-       system used `rounded-lg` on everything from a table to an option button,
-       which is why nothing read as more important than anything else.          */
-
     --radius-sm: 0.3125rem;
     --radius-md: 0.5rem;
     --radius-lg: 0.75rem;
     --radius-xl: 1.125rem;
 
-    /* ---- Motion -----------------------------------------------------------
-       Two curves. `quick` for anything a pointer triggers, `settle` for
-       something arriving on screen. Durations are short on purpose: this is a
-       game measured in seconds, so interface motion must never be in the way. */
-
     --ease-quick: cubic-bezier(0.3, 0, 0.2, 1);
     --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-/* ----------------------------------------------------------------------------
-   Semantic roles — paper is the default
-   -------------------------------------------------------------------------- */
 
 :root {
     --bg: var(--color-neutral-50);
@@ -222,11 +111,6 @@
     --surface-soft: var(--color-neutral-100);
     --surface-sunken: var(--color-neutral-200);
 
-    /* Two border roles, because they answer to different rules. A separator is
-       decorative and exempt from contrast; the edge of a control is a UI
-       boundary and owes 3:1 against every surface it can sit on. The old system
-       had both too, but measured the strong one against the page background
-       only — it was 2.73:1 on a soft panel and nobody knew. */
     --border-subtle: var(--color-neutral-200);
     --border-strong: var(--color-neutral-600);
 
@@ -251,8 +135,6 @@
 
     --ring: var(--color-indigo-600);
 
-    /* The countdown, drained left to right. Its own three stops, so urgency is
-       never confused with a call to action. */
     --timer-high: var(--color-green-600);
     --timer-mid: var(--color-amber-600);
     --timer-low: var(--color-red-600);
@@ -261,15 +143,6 @@
     --shadow-lifted: 0 2px 4px rgb(33 29 25 / 0.06), 0 12px 32px rgb(33 29 25 / 0.08);
 }
 
-/*
- * The play surface. Same roles, dark values.
- *
- * Not a mirror of the ramp above: vividness comes down (the accent moves from
- * 600 to 500, because the 600 that reads as confident on white reads as a dim
- * bruise on near-black), the dark end is given more separation than the light
- * end needs, and every pair was remeasured rather than assumed to survive the
- * flip — WCAG scores mirrored pairs differently.
- */
 .night {
     --bg: var(--color-shade-950);
     --surface: var(--color-shade-800);
@@ -304,18 +177,12 @@
     --timer-mid: var(--color-amber-400);
     --timer-low: var(--color-red-400);
 
-    /* Dark surfaces separate by border and by their own lightness, not by a
-       shadow nobody can see. */
     --shadow-card: none;
     --shadow-lifted: none;
 
     color-scheme: dark;
 }
 
-/*
- * `inline` so the utilities compile to `var(--surface)` rather than baking in
- * today's value — which is what lets `.night` repoint them at runtime.
- */
 @theme inline {
     --color-bg: var(--bg);
     --color-surface: var(--surface);
@@ -351,10 +218,6 @@
     --color-timer-low: var(--timer-low);
 }
 
-/* ----------------------------------------------------------------------------
-   Base
-   -------------------------------------------------------------------------- */
-
 @layer base {
     html {
         -webkit-text-size-adjust: 100%;
@@ -371,16 +234,6 @@
         -moz-osx-font-smoothing: grayscale;
     }
 
-    /*
-     * Keyboard focus has to stay obvious here more than in most apps: a run is
-     * played with WASD and the arrow keys, and the Studio is usable from the
-     * keyboard end to end.
-     *
-     * `focus-visible`, not `focus`, so a pointer click does not leave a ring
-     * behind. Two offset pixels of the page colour sit between the ring and the
-     * element, which is what lets one ring colour work on every surface.
-     * Measured 4.47:1 against the page and 5.65:1 at worst on night.
-     */
     :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
@@ -404,35 +257,18 @@
         max-width: 68ch;
     }
 
-    /*
-     * Values that change in place must not reflow: the countdown, scores,
-     * attempt counts, every numeric table column. Figures in prose stay
-     * proportional.
-     */
     .tabular-nums {
         font-variant-numeric: tabular-nums;
     }
 }
 
 @layer components {
-    /*
-     * The display face. Space Grotesk, and NEVER below 22px — that threshold is
-     * the whole point of the class. The previous attempt put a serif at 15–17px
-     * and it read as odd rather than characterful, so the family was dropped
-     * and `.font-display` was left as `font-sans` plus weight 600, doing
-     * nothing in fourteen components.
-     *
-     * Use it on: page titles, quiz titles, question prompts, result numbers,
-     * the countdown. Nothing smaller.
-     */
     .font-display {
         font-family: var(--font-display);
         font-weight: 600;
         text-wrap: balance;
     }
 
-    /* Small uppercase section label. 12px is the floor, 600 the minimum weight
-       below 18px, and tracking opens up because uppercase needs the air. */
     .label-eyebrow {
         font-size: var(--text-2xs);
         line-height: var(--text-2xs--line-height);
@@ -442,15 +278,6 @@
         color: var(--text-muted);
     }
 
-    /*
-     * Form controls, as one class rather than the same six utilities repeated
-     * across five pages.
-     *
-     * 16px on mobile is not a style choice: iOS Safari zooms the whole page
-     * when an input's text is smaller, which on the Studio's question editor
-     * means the layout jumps on every field. The design wants 14px, so the
-     * input is sized up on small screens and steps down from `sm`.
-     */
     .field {
         width: 100%;
         border-radius: var(--radius-md);
@@ -479,14 +306,6 @@
         border-color: var(--danger-border);
     }
 
-    /*
-     * Buttons. One primary per view carries the fill; everything else is
-     * neutral, so emphasis means something.
-     *
-     * `text-box` trims the space the font reserves above and below its letters,
-     * which is what makes a label sit visually low in a button. Progressive
-     * enhancement — browsers without it just render as before.
-     */
     .btn {
         display: inline-flex;
         align-items: center;
@@ -497,8 +316,6 @@
         font-size: var(--text-sm);
         line-height: var(--text-sm--line-height);
         font-weight: 500;
-        /* 2.5.8 — a 24px minimum target, which a 14px label plus this padding
-           clears, and which dense rows must not erode. */
         min-height: 2.25rem;
         text-box: trim-both cap alphabetic;
         transition:
@@ -538,29 +355,6 @@
         cursor: not-allowed;
     }
 
-    /*
-     * Three container weights, so hierarchy exists. The old system gave a
-     * table, a card, an option button and an empty state the same radius and
-     * the same hairline border, which left nothing looking more important than
-     * anything else.
-     */
-    /*
-     * The AI surface.
-     *
-     * The Studio opens on an AI composer, and it has to read as the generated
-     * thing at a glance — otherwise it is just another textarea and nobody
-     * discovers the feature. So this is the one place in the system allowed a
-     * gradient.
-     *
-     * It is built ENTIRELY from existing tokens, which is what keeps it inside
-     * the measured system: the gradient is a BORDER drawn with
-     * `border-box`/`padding-box` layering, so no text ever sits on it. The
-     * surface under the text stays `--accent-surface`, whose pairs are already
-     * measured (heading 16.06:1, body 6.00:1).
-     *
-     * On the night scope the same two tokens repoint, so this needs no
-     * dark-mode variant.
-     */
     .surface-ai {
         position: relative;
         border-radius: var(--radius-xl);
@@ -570,14 +364,6 @@
             linear-gradient(135deg, var(--accent) 0%, var(--border-subtle) 45%, var(--accent) 100%) border-box;
     }
 
-    /*
-     * A slow sheen while a generation is in flight.
-     *
-     * Opt-IN: it only runs under `no-preference`, because a moving highlight
-     * is exactly the kind of decoration that costs someone a headache. The
-     * composer's own "Writing questions…" label carries the state when this
-     * does not run, so nothing is lost.
-     */
     @media (prefers-reduced-motion: no-preference) {
         .surface-ai-busy::after {
             content: '';
@@ -634,19 +420,6 @@
     }
 }
 
-/* ----------------------------------------------------------------------------
-   Motion
-   -------------------------------------------------------------------------- */
-
-/*
- * Motion is opt-in, not opt-out: everything animated in this app is decorative
- * — the countdown pop, the loading bar, the confetti — so it lives behind
- * `no-preference` rather than being added and then suppressed.
- *
- * The components keep their non-motion cues regardless. A state change is never
- * carried by movement alone, because under reduced motion the movement is not
- * there to carry it.
- */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

@@ -7,13 +7,6 @@ use App\Exceptions\ImmutableQuizException;
 use App\Models\Question;
 use App\Models\Quiz;
 
-/**
- * Phase 4 gate — R4.2, the second layer.
- *
- * StudioAuthorizationTest already covers the request layer (403s from
- * QuizPolicy). These go around HTTP entirely and write to the model, which is
- * what a future bug, a tinker session or a seeder would do.
- */
 it('refuses to change the title of a published quiz', function () {
     $quiz = Quiz::factory()->published()->create();
 

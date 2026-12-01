@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * GET /plays — My plays. R7.6.
- *
- * Every quiz the user has attempted, most recent first. An unpublished quiz
- * keeps its attempts and best result but shows as "Unavailable" with no
- * "Play again" (R4.4) — nothing is lost, it just cannot be replayed.
- */
 import EmptyState from '@/components/EmptyState.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useI18n } from '@/composables/useI18n';

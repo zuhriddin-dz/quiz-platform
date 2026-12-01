@@ -7,17 +7,6 @@ namespace App\Actions\Quiz;
 use App\Models\Question;
 use App\Models\Quiz;
 
-/**
- * R4.1 — publish validation, as a list of human-readable blockers.
- *
- * One class so three callers agree: PublishQuizRequest rejects a publish with
- * it, the Studio list uses it to disable the button, and the editor shows it
- * as guidance. Phase 3's client-side mirror in Edit.vue is advisory only —
- * this is the one that decides.
- *
- * Per-question completeness lives on the model (`Question::isComplete()`), so
- * the "four distinct non-empty options" rule is written exactly once.
- */
 final class CheckPublishable
 {
     public const MIN_QUESTIONS = 5;
@@ -28,9 +17,7 @@ final class CheckPublishable
 
     public const MAX_SECONDS = 10;
 
-    /**
-     * @return array<int, string> empty when the quiz may be published
-     */
+    /** @return array<int, string> empty when the quiz may be published */
     public function blockers(Quiz $quiz): array
     {
         $blockers = [];
@@ -62,14 +49,6 @@ final class CheckPublishable
             ->values();
 
         if ($incomplete->isNotEmpty()) {
-            /*
-             * R14.1 — `trans_choice`, not two hand-built halves. The English
-             * version only had to swap "Question"/"Questions" and
-             * "needs"/"need"; Russian inflects the noun as well, and in
-             * Uzbek neither word changes at all. Only whole sentences can
-             * carry that, which is what the plural forms in the language
-             * files are.
-             */
             $blockers[] = trans_choice('app.publish.incomplete', $incomplete->count(), [
                 'positions' => $incomplete->join(', ', ' & '),
             ]);

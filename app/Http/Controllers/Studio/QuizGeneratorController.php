@@ -11,35 +11,12 @@ use App\Services\Ai\QuizGenerator;
 use App\Support\SourceText;
 use Illuminate\Http\RedirectResponse;
 
-/**
- * R11 — generate a draft from a description, a file, or both.
- *
- * A separate controller from QuizController rather than two more methods on
- * it: this one talks to a paid third-party service, can fail in eight ways
- * that have nothing to do with the database, and is the only thing in the
- * Studio that can be switched off by configuration. None of that belongs
- * mixed into the hand-authoring path.
- *
- * The generated draft lands in the ordinary editor, which is the whole point.
- * Generation is a faster way to fill a draft, not a second kind of quiz:
- * after this redirect there is nothing about the quiz that says it was
- * generated, and the publish rules (R4.1) judge it exactly as they judge a
- * typed one.
- */
 final class QuizGeneratorController
 {
     public function __construct(
         private readonly QuizGenerator $generator,
     ) {}
 
-    /**
-     * The composer moved onto the Studio index, so this URL exists only to
-     * keep old links and bookmarks working.
-     *
-     * It still 404s without a key, rather than bouncing to a Studio that has
-     * no composer on it — that would be a redirect to a page which cannot do
-     * the thing the URL named.
-     */
     public function create(): RedirectResponse
     {
         $this->abortUnlessAvailable();
@@ -47,9 +24,6 @@ final class QuizGeneratorController
         return redirect()->route('studio.index');
     }
 
-    /**
-     * R11.1 to R11.3 — generate, validate, store as a draft, open the editor.
-     */
     public function store(
         GenerateQuizRequest $request,
         GenerateDraft $generateDraft,
@@ -57,13 +31,6 @@ final class QuizGeneratorController
         $this->abortUnlessAvailable();
 
         try {
-            /*
-             * Reading the file happens inside the try with the generation
-             * itself, because an unreadable upload and a refused request are
-             * the same thing to the creator: the attempt failed, here is why,
-             * the form still has what they typed. Two catch sites would mean
-             * two ways of saying that.
-             */
             $source = $request->hasFile('source')
                 ? SourceText::fromUpload($request->file('source'))
                 : null;
@@ -74,11 +41,6 @@ final class QuizGeneratorController
                 count: (int) $request->validated('question_count'),
             );
         } catch (QuizGenerationException $exception) {
-            /*
-             * Back to the form with the message and the typed input. The file
-             * cannot be restored — browsers do not allow it — so the message
-             * never says "try again" without saying what to change.
-             */
             return back()
                 ->withInput($request->except('source'))
                 ->withErrors(['generate' => $exception->getMessage()]);
@@ -95,29 +57,14 @@ final class QuizGeneratorController
             ->with('status', $this->summary($draft->count(), $draft->notice()));
     }
 
-    /**
-     * R11.5 — with no API key the feature is not merely disabled, it is
-     * absent: a 404, the same as any other route that does not exist. The
-     * Studio hides its entry points for the same reason, so this is a
-     * backstop for a bookmarked URL rather than the normal guard.
-     */
     private function abortUnlessAvailable(): void
     {
         abort_unless($this->generator->isConfigured(), 404);
     }
 
-    /**
-     * What the creator reads on arriving in the editor. It always states the
-     * two things they need to act on: how many questions are there, and that
-     * nothing has been published.
-     */
     private function summary(int $count, ?string $notice): string
     {
-        $message = sprintf(
-            '%d question%s drafted. Review them before publishing.',
-            $count,
-            $count === 1 ? '' : 's',
-        );
+        $message = trans_choice('app.flash.drafted', $count, ['count' => $count]);
 
         return $notice === null ? $message : $message.' '.$notice;
     }

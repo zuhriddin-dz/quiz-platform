@@ -10,16 +10,10 @@ use App\Models\QuizRun;
 use App\Models\RunAnswer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<RunAnswer>
- */
+/** @extends Factory<RunAnswer> */
 class RunAnswerFactory extends Factory
 {
-    /**
-     * A correct answer by default, since that is the only way a run continues.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         return [

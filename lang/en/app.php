@@ -3,27 +3,12 @@
 declare(strict_types=1);
 
 /*
-|--------------------------------------------------------------------------
-| R14.1 — the interface, in English
-|--------------------------------------------------------------------------
-|
-| This file is the SOURCE. `ru` and `uz` mirror its keys exactly; a key that
-| exists here and nowhere else falls back to English rather than rendering
-| blank, which is Laravel's own behaviour and the right one.
-|
-| Keys are grouped by where the text appears, not by what it says, so adding
-| a line to a screen means opening one section rather than searching.
-|
-| `:placeholders` are Laravel's. They survive translation because the
-| translator moves them rather than rewriting them, which is exactly what a
-| sentence with different word order in Russian needs.
-|
-| NOT translated, deliberately: /privacy and /terms. They are legal
-| documents, and three versions of a privacy policy are three things that can
-| disagree about what the app does with someone's data. English only until a
-| translation can be reviewed by someone who would stand behind it.
-|
-*/
+ * The source dictionary. `ru` and `uz` mirror these keys exactly; a missing
+ * key falls back to the English one. docs/design/lang_check.py checks that
+ * parity, the :placeholders and the plural forms.
+ *
+ * /privacy and /terms are deliberately English only.
+ */
 
 return [
 
@@ -264,6 +249,16 @@ return [
     ],
 
     'ai' => [
+        'drop' => [
+            'shape' => 'wrong shape',
+            'empty_prompt' => 'an empty question',
+            'long_prompt' => 'a question over :max characters',
+            'option_count' => 'the wrong number of options',
+            'empty_option' => 'a blank option',
+            'long_option' => 'an option over :max characters',
+            'duplicate_options' => 'repeated options',
+            'bad_index' => 'no valid correct answer',
+        ],
         'not_configured' => 'AI generation is not set up on this server.',
         'no_input' => 'Describe the quiz you want, or attach a file to build it from.',
         'unreadable_file' => 'That :extension file could not be read as text. Try a .txt or .md file, or paste the text into the description instead.',
@@ -280,6 +275,19 @@ return [
         'unreadable_response' => 'The AI returned something this app could not read. Try again.',
         'no_questions' => 'The AI returned no questions. Try again with a clearer description.',
         'all_dropped' => 'The one question the AI wrote broke the rules for a quiz question. Try again, or add more detail about the topic.|All :count questions the AI wrote broke the rules for a quiz question. Try again, or add more detail about the topic.',
+    ],
+
+    'flash' => [
+        'google_failed' => 'Google sign-in did not complete. Please try again.',
+        'draft_created' => 'Draft created.',
+        'draft_saved' => 'Draft saved.',
+        'published_listed' => 'Published and listed on Explore.',
+        'published_unlisted' => 'Published. Share it with its link.',
+        'unpublished' => 'Unpublished. Your analytics are still here.',
+        'duplicated' => 'Duplicated as a draft. The copy has no plays, votes or analytics.',
+        'draft_deleted' => 'Draft deleted.',
+        'drafted' => ':count question drafted. Review it before publishing.|:count questions drafted. Review them before publishing.',
+        'dropped' => ':count question was dropped (:reasons). Add a replacement in the editor.|:count questions were dropped (:reasons). Add replacements in the editor.',
     ],
 
     'errors' => [

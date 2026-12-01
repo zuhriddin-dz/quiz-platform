@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * R10.4 — the error state.
- *
- * Before this, a 403 or a 404 fell through to Laravel's own error page: a
- * dead end with no top bar, no sidebar and no way back. Rendering them as an
- * Inertia page keeps the app's shell and gives the visitor somewhere to go.
- *
- * Only non-JSON requests reach here. The play loop's endpoints rely on real
- * status codes (403, 409, 422, 429), so `bootstrap/app.php` leaves those
- * alone — see docs/phase-10.md.
- */
 import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
@@ -21,13 +10,6 @@ const props = defineProps<{ status: number }>();
 
 const { t } = useI18n();
 
-/*
- * The statuses that have copy written for them, under `errors` in the language
- * files. This list has to agree with the `in_array` guard in
- * `bootstrap/app.php`, which is what decides whether a status renders this
- * page at all — anything outside it cannot reach here, so the generic pair
- * below is defence rather than a path anyone will see.
- */
 const WRITTEN = [403, 404, 419, 429, 500, 503];
 
 const copy = computed<{ title: string; body: string }>(() =>

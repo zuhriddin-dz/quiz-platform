@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * The 3-2-1 before the first question.
- *
- * Focus loss is NOT fatal here (R5.7), which is the state machine's business,
- * not this component's — it only draws the number.
- */
 import { useI18n } from '@/composables/useI18n';
 
 defineProps<{ value: number }>();

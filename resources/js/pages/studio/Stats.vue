@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * GET /studio/quizzes/{quiz}/stats — R9.1 to R9.4.
- *
- * Three tables, one population. The banner at the top says which runs are
- * counted, because a creator who has test-played their own quiz will
- * otherwise wonder where those runs went.
- */
 import { useI18n } from '@/composables/useI18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
